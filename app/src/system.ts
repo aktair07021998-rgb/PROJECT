@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { createEditor } from './editor'
 import { plainDocument, downloadText } from './document'
-import { mount, element, bindFormatting, renderFormatting } from './interface'
+import { mount, element, bindFormatting, renderFormatting, attachTypingStyle } from './interface'
 import { pl } from './locale'
 
 // Лише композиція першого прототипу. Storage Core ще не реалізовано.
@@ -18,6 +18,7 @@ export function start() {
     const changed = () => { dirty = true; generation++; status.textContent = pl.unsaved }
     editor = createEditor(element('editor'), changed, () => { if (editor) renderFormatting(editor) })
     let active = editor
+    attachTypingStyle(active)
     bindFormatting(() => active)
     renderFormatting(active)
     name.addEventListener('input', changed)
@@ -26,9 +27,9 @@ export function start() {
       // Новий екземпляр не переносить історію дій зі старого документа.
       active.destroy()
       editor = undefined
-      active = createEditor(element('editor'), changed, () => { if (editor) renderFormatting(editor) })
+      active = createEditor(element('editor'), changed, () => { if (editor) renderFormatting(editor) }, plainDocument(text))
       editor = active
-      active.commands.setContent(plainDocument(text), { emitUpdate: false })
+      attachTypingStyle(active)
       name.value = title
       dirty = true
       generation++

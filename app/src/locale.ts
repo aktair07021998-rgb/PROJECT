@@ -13,5 +13,5 @@ export const pl = {
   exported: 'Przekazano plik TXT do pobrania. Formatowanie nie zostało zapisane.',
   openError: 'Nie udało się otworzyć pliku TXT.', startupError: 'Nie udało się uruchomić edytora.',
   tooLarge: 'Plik jest za duży dla wersji próbnej (maks. 1 MB).',
-  fontDefault: 'Domyślna', fontSizeDefault: 'Domyślny',
+  clearHighlight: 'Usuń kolor tła tekstu', fontDefault: 'Domyślna', fontSizeDefault: 'Domyślny',
 } as const

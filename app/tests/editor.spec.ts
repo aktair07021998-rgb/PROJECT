@@ -79,3 +79,36 @@ test('Імпорт і експорт TXT', async ({ page }) => {
   const path = await download.path()
   expect(await readFile(path!, 'utf8')).toBe('Zażółć gęślą jaźń.')
 })
+
+test('Темний аркуш і світлий текст за замовчуванням', async ({ page }) => {
+  await expect(page.locator('.paper')).toHaveCSS('background-color', 'rgb(17, 19, 22)')
+  await expect(page.getByRole('textbox', { name: 'Treść dokumentu' })).toHaveCSS('color', 'rgb(242, 244, 247)')
+})
+
+test('Розмір і кольори залишаються після кліку та продовження введення', async ({ page }) => {
+  const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
+  await editor.fill('Stary tekst')
+  await editor.press('End')
+  await page.locator('#size').selectOption('24')
+  await page.locator('#font').selectOption('Arial')
+  for (const [id, value] of [['color', '#ff0000'], ['highlight', '#ffff00']]) {
+    await page.locator('#' + id).evaluate((node, color) => {
+      const input = node as HTMLInputElement
+      input.value = color
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    }, value)
+  }
+  await editor.click({ position: { x: 140, y: 70 } })
+  await editor.press('End')
+  await editor.press('Enter')
+  await editor.pressSequentially('Nowy tekst')
+  const span = editor.locator('span').filter({ hasText: 'Nowy tekst' })
+  await expect(span).toHaveCSS('font-size', '32px')
+  await expect(span).toHaveCSS('font-family', 'Arial')
+  await expect(span).toHaveCSS('color', 'rgb(255, 0, 0)')
+  await expect(span).toHaveCSS('background-color', 'rgb(255, 255, 0)')
+  await expect(page.locator('#size')).toHaveValue('24')
+  await page.locator('#clearHighlight').click()
+  await editor.pressSequentially(' Bez tła')
+  await expect(editor.locator('span').filter({ hasText: 'Bez tła' })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+})

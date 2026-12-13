@@ -1,11 +1,11 @@
-import { Editor } from '@tiptap/core'
+import { Editor, type JSONContent } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { TextStyleKit } from '@tiptap/extension-text-style'
 import TextAlign from '@tiptap/extension-text-align'
 import { pl } from './locale'
 
 // Один редакторний стан; таблиці та зображення не підключаються.
-export function createEditor(element: HTMLElement, onChange: () => void, onState: () => void) {
+export function createEditor(element: HTMLElement, onChange: () => void, onState: () => void, initialContent: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] }) {
   return new Editor({
     element,
     extensions: [
@@ -13,7 +13,7 @@ export function createEditor(element: HTMLElement, onChange: () => void, onState
       TextStyleKit,
       TextAlign.configure({ types: ['paragraph'] }),
     ],
-    content: { type: 'doc', content: [{ type: 'paragraph' }] },
+    content: initialContent,
     editorProps: { attributes: { role: 'textbox', 'aria-label': pl.document, 'aria-multiline': 'true', spellcheck: 'true', lang: 'pl' } },
     onUpdate: onChange,
     onSelectionUpdate: onState,
