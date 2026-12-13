@@ -2,12 +2,12 @@
 
 Простий текстовий редактор для повсякденної роботи, насамперед для людей із невеликим досвідом роботи з комп’ютером. Інтерфейс польською; розробка й технічна документація українською.
 
-**Стан:** документаційний фундамент 0.1.0; програмного коду та робочого випуску немає. Попередній редактор не використовується.
+**Стан:** документаційний фундамент 0.2.0; Architecture 1.0 — Six Core System; програмного коду та робочого випуску немає. Попередній редактор не використовується.
 
 ## Початок роботи
 1. [START_HERE.md](START_HERE.md) — вступ для нового розробника.
 2. [AGENTS.md](AGENTS.md) — обов’язкові правила роботи ШІ.
-3. [Статут](docs/CHARTER.md), [вимоги](docs/REQUIREMENTS.md), [архітектура](docs/ARCHITECTURE.md).
+3. [Статут](docs/CHARTER.md), [вимоги](docs/REQUIREMENTS.md), [архітектура](docs/ARCHITECTURE.md), [контракти ядер](docs/CORE_DESIGN.md), [Technical Foundation](docs/TECHNICAL_FOUNDATION.md).
 4. [Регламент розробки](docs/DEVELOPMENT.md), [тестування](docs/QUALITY.md), [безпека](docs/SECURITY.md).
 5. [Власність і вихід](docs/OWNERSHIP.md), [передача та архів](docs/HANDOVER.md).
 6. [Поточний стан](management/STATE.md), [план](management/ROADMAP.md), [рішення](management/DECISIONS.md), [завдання](management/BACKLOG.md), [журнал](management/CHANGELOG.md).
