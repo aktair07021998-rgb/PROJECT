@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 test('Самодостатній HTML офлайн: форматування без повторного кліку', async ({ page, context }) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.4.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.5.html')).href)
   const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
   await editor.click()
   await page.keyboard.type('Start')
@@ -23,7 +23,7 @@ test('Самодостатній HTML офлайн: форматування б�
 
 test('Офлайн HTML: палітра і клік після вибору кольору', async ({ page, context }) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.4.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.5.html')).href)
   const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
   await page.locator('#color').click()
   await page.locator('#color-palette [data-choice="#1855ba"]').click()
