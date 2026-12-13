@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { chooseStyle, chooseToggle, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
 import { pl } from './locale'
+import { saveMarkup } from './save'
 import { fontOptions } from './fonts'
 import { workspaceMarkup, bindWorkspace } from './workspace'
 import { paletteMarkup, bindPalettes, showColor } from './palette'
@@ -9,10 +10,10 @@ export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.9 • PROTOTYP</span></div>
+      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.10 • PROTOTYP</span></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
-        <button id="open" type="button">${pl.open}</button>
+        <button id="open" type="button" title="${pl.openHint}">${pl.open}</button>
         <button id="save" type="button" class="primary">${pl.save}</button>
         <input id="file" type="file" accept=".txt,text/plain" hidden>
       </div>
@@ -32,7 +33,7 @@ export function mount(root: HTMLElement) {
       <p class="warning">${pl.warning}</p>
     </header>
     <main>${workspaceMarkup()}</main>
-    <footer id="status" role="status">${pl.ready}</footer>`
+    <footer id="status" role="status">${pl.ready}</footer>${saveMarkup()}`
 }
 export function element<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)

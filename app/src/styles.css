@@ -44,3 +44,14 @@ main{padding-top:6px}
 
 /* Довгі назви шрифтів не розтягують панель інструментів. */
 #font{width:clamp(128px,16vw,180px);max-width:100%}#font optgroup{font-family:system-ui,sans-serif}
+
+/* Єдине невелике вікно збереження, без форматів на головній панелі. */
+#saveDialog{width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#202328;color:#eef0f3;border:1px solid #525964;border-radius:12px;padding:20px;box-shadow:0 12px 40px #0008}
+#saveDialog::backdrop{background:#0009}#saveDialog h2{font-size:20px;margin:0 0 16px}
+.save-field{display:flex;flex-direction:column;gap:6px;font-size:13px;margin-bottom:16px}.save-field input{width:100%;min-width:0}
+#saveDialog fieldset{margin:0;padding:0;border:0;min-width:0}#saveDialog legend{font-size:13px;margin-bottom:8px;color:#c7cdd6}
+.format-choice{display:flex;gap:10px;align-items:center;padding:11px 10px;margin-bottom:6px;border:1px solid #393d43;border-radius:8px;cursor:pointer}
+.format-choice:has(input:checked){border-color:#86a6d7;background:#2c3542}.format-choice input{width:18px;height:18px;min-height:0;margin:0;flex-shrink:0;accent-color:#9dbcf5}.format-choice span{min-width:0}.format-choice strong{display:block;font-size:14px}.format-choice small{display:block;font-size:12px;color:#c7cdd6;margin-top:3px}
+.save-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.save-actions button{min-width:100px}
+@page{size:A4;margin:20mm}
+@media print{#saveDialog{display:none!important}.workspace,.paper-track,.paper-shell,.paper,.tiptap{width:100%!important;max-width:none;min-height:0!important;overflow:visible!important}.tiptap{padding:0!important;color:#202124;print-color-adjust:exact;-webkit-print-color-adjust:exact}.tiptap span[style*="background-color"]{color:#f2f4f7}.tiptap:focus-visible{outline:none}main{padding:0!important}}

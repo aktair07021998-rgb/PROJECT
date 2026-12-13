@@ -1,11 +1,11 @@
 // Централізований польський словник першого прототипу.
 export const pl = {
   title: 'Edytor tekstu', document: 'Treść dokumentu', untitled: 'Nowy dokument',
-  name: 'Nazwa dokumentu', new: 'Nowy', open: 'Otwórz TXT', save: 'Pobierz TXT',
-  font: 'Czcionka', size: 'Rozmiar', color: 'Kolor tekstu', highlight: 'Kolor tła tekstu',
+  name: 'Nazwa dokumentu', new: 'Nowy', open: 'Otwórz', openHint: 'Otwórz plik TXT', save: 'Zapisz',
+  font: 'Czcionka', size: 'Rozmiar', color: 'Kolor tekstu', highlight: 'Tło tekstu',
   bold: 'Pogrubienie', italic: 'Kursywa', underline: 'Podkreślenie', undo: 'Cofnij', redo: 'Ponów',
   left: 'Do lewej', center: 'Wyśrodkuj', right: 'Do prawej', justify: 'Wyjustuj',
-  bullet: 'Lista punktowana', ordered: 'Lista numerowana', alignment: 'Wyrównanie',
+  bullet: 'Punkty', ordered: 'Numeracja', alignment: 'Wyrównanie',
   warning: 'Wersja próbna • Brak automatycznego zapisu. Nie używaj ważnych dokumentów.',
   unsaved: 'Zmiany nie są zapisywane automatycznie.', ready: 'Gotowy do pisania.',
   replace: 'Bieżący dokument może zawierać niezapisane zmiany. Czy go zastąpić?',
@@ -17,5 +17,8 @@ export const pl = {
   contrastHint: 'Pokazujemy tła czytelne z bieżącym kolorem tekstu.', noMatchingBackground: 'Brak pasujących kolorów. Zmień kolor tekstu lub wybierz brak tła.', lowContrast: 'Ten kolor tła jest zbyt podobny do tekstu lub strony.',
   workspace: 'Obszar roboczy', paperWidth: 'Szerokość strony', paperDefault: 'Standardowa', paperFull: 'Pełna szerokość', resizePaper: 'Przeciągnij, aby zmienić szerokość',
   serifFonts: 'Klasyczne i książkowe', sansFonts: 'Proste i czytelne',
+  saveTitle: 'Zapisz dokument', saveFormat: 'Wybierz format', cancel: 'Anuluj', printPDF: 'Zapisz jako PDF',
+  wordDescription: 'Do dalszej edycji, zachowuje podstawowe formatowanie.', pdfDescription: 'Do wydruku lub udostępnienia. Otwiera okno drukowania.', txtDescription: 'Sam tekst, bez kolorów i formatowania.',
+  savedFile: 'Plik zapisany.', downloadedFile: 'Plik przekazany do pobrania. Sprawdź folder pobierania.', saveError: 'Nie udało się zapisać pliku. Spróbuj ponownie.', pdfInstructions: 'W oknie drukowania wybierz „Zapisz jako PDF”.',
   clearHighlight: 'Usuń kolor tła tekstu', fontDefault: 'Domyślna', fontSizeDefault: 'Domyślny',
 } as const

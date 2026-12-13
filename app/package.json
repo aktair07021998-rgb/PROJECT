@@ -1,6 +1,6 @@
 {
   "name": "project-editor",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "type": "module",
   "engines": {
@@ -17,7 +17,8 @@
     "@tiptap/pm": "^3.20.1",
     "@tiptap/starter-kit": "^3.20.1",
     "@tiptap/extension-text-style": "^3.20.1",
-    "@tiptap/extension-text-align": "^3.20.1"
+    "@tiptap/extension-text-align": "^3.20.1",
+    "docx": "^9.5.1"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

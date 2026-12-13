@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { createEditor } from './editor'
-import { plainDocument, downloadText } from './document'
+import { plainDocument } from './document'
+import { bindSave } from './save'
 import { mount, element, bindFormatting, renderFormatting } from './interface'
 import { pl } from './locale'
 
@@ -52,11 +53,7 @@ export function start() {
         replace(text, selected.name.replace(/\.txt$/i, '').slice(0, 100))
       } catch { status.textContent = pl.openError }
     }
-    element<HTMLButtonElement>('save').onclick = () => {
-      if (!window.confirm(pl.exportWarning)) return
-      downloadText(active, name.value)
-      status.textContent = pl.exported
-    }
+    bindSave(() => active, () => name.value, message => { status.textContent = message })
     window.addEventListener('beforeunload', event => {
       if (dirty) { event.preventDefault(); event.returnValue = '' }
     })
