@@ -9,11 +9,13 @@
 | Editor | Tiptap 3 / ProseMirror, відкриті розширення | для прототипу |
 | Модель | JSON Tiptap; обгортка з ID, схемою, ревізією після TF-03 | напрямок |
 | Storage | IndexedDB + Dexie | наступний етап |
-| Формати | TXT браузером; Mammoth, docx.js — кандидати для DOCX; друк/PDF через браузер | потребують тестів |
+| Формати | TXT браузером; docx.js ^9.5.1 для експорту, Mammoth — кандидат для імпорту; друк/PDF через браузер | частково реалізовано; сумісність не прийнята |
 | PWA | manifest, service worker, локальні ресурси | пізніше |
-| CI | GitHub Actions | після першої збірки |
+| CI | GitHub Actions, Playwright Chromium, Ubuntu 24.04 | працює, 30/30 на 0.1.11 |
 | Сервер | не обрано | відкладено |
 
 Джерела: https://tiptap.dev/docs/editor/getting-started/install/vanilla-javascript ; https://tiptap.dev/docs/editor/extensions/text-styling ; https://vite.dev/guide/ ; https://dexie.org/docs ; https://github.com/mwilliamson/mammoth.js . Tiptap має відкриту MIT-основу й окремі платні розширення, які не використовуємо. Mammoth не відтворює повністю форматування та потребує безпечної обробки імпорту. Перевірка повного дерева ліцензій та фіксація lockfile відкриті.
 
 Прототип 0.1.0 перевіряє оболонку, базовий редактор, локалізацію й TXT; не використовувати для реальної роботи. Розробка в окремій гілці; main залишається документаційною базою. Наступний крок — збірка та smoke-test, потім TF-03/04 й Storage Core.
+
+Актуальний прототип 0.1.11: автономний HTML, Vite 1,91 с у CI, 594,33 кБ JS. package-lock.json ще не зафіксовано в Git. Потрібне окреме приймання ліцензій та відтворюваності; не змінювати технології без погодження.
