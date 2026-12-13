@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { chooseStyle, chooseToggle, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
 import { pl } from './locale'
+import { fontOptions } from './fonts'
 import { workspaceMarkup, bindWorkspace } from './workspace'
 import { paletteMarkup, bindPalettes, showColor } from './palette'
 
@@ -8,7 +9,7 @@ export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.7 • PROTOTYP</span></div>
+      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.8 • PROTOTYP</span></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button">${pl.open}</button>
@@ -16,7 +17,7 @@ export function mount(root: HTMLElement) {
         <input id="file" type="file" accept=".txt,text/plain" hidden>
       </div>
       <div class="row toolbar" aria-label="Formatowanie">
-        <label>${pl.font}<select id="font"><option value="">${pl.fontDefault}</option><option>Arial</option><option>Times New Roman</option><option>Georgia</option><option>Verdana</option></select></label>
+        <label>${pl.font}<select id="font">${fontOptions()}</select></label>
         <label>${pl.size}<select id="size"><option value="">${pl.fontSizeDefault}</option><option>10</option><option>12</option><option>14</option><option>16</option><option>18</option><option>24</option><option>36</option></select></label>
         <button id="bold" type="button" title="${pl.bold}" aria-label="${pl.bold}" aria-pressed="false"><b>B</b></button>
         <button id="italic" type="button" title="${pl.italic}" aria-label="${pl.italic}" aria-pressed="false"><i>I</i></button>

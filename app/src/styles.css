@@ -41,3 +41,6 @@ main{padding:12px clamp(8px,2vw,28px) 68px}
 main{padding-top:6px}
 @media(max-width:600px){.workspace-tools{gap:4px;margin-bottom:6px;min-height:36px}.workspace-tools button{width:36px;min-width:36px;min-height:36px}.workspace-tools input[type=range]{min-height:32px;width:clamp(68px,24vw,128px)}}
 @media print{.workspace-tools{display:none}}
+
+/* Довгі назви шрифтів не розтягують панель інструментів. */
+#font{width:clamp(128px,16vw,180px);max-width:100%}#font optgroup{font-family:system-ui,sans-serif}
