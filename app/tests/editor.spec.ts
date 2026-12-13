@@ -11,7 +11,7 @@ test('Запуск, польський інтерфейс і введення т
   const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
   await editor.fill('Zażółć gęślą jaźń. Український текст.')
   await expect(editor).toHaveText('Zażółć gęślą jaźń. Український текст.')
-  await expect(page.getByRole('status')).toContainText('Zmiany nie są zapisywane')
+  await expect(page.locator('#status')).toContainText('Zmiany nie są zapisywane')
 })
 
 test('Форматування виділеного тексту та undo/redo', async ({ page }) => {
