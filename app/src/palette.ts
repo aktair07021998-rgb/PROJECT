@@ -9,8 +9,9 @@ function hex(id: PaletteId) { return document.getElementById(id + '-hex') as HTM
 
 export function paletteMarkup(id: PaletteId, label: string, initial: string) {
   return `<div class="palette-control"><span class="palette-label">${label}</span>
-    <button id="${id}" type="button" class="palette-trigger" aria-label="${label}" aria-expanded="false" aria-controls="${id}-palette" data-color="${initial}"><span class="palette-sample" style="background:${initial}"></span></button>
+    <button id="${id}" type="button" class="palette-trigger" aria-label="${label}" aria-expanded="false" aria-controls="${id}-palette" data-color="${initial}"><span class="palette-sample${initial ? '' : ' no-color'}" style="background:${initial}"></span></button>
     <div id="${id}-palette" class="palette-panel" hidden aria-label="${label}">
+      <button type="button" class="palette-default" data-choice=""><span class="palette-sample ${id === 'highlight' ? 'no-color' : ''}" style="background:${id === 'color' ? '#f2f4f7' : ''}"></span><span>${id === 'highlight' ? pl.noBackground : pl.defaultColor}</span></button>
       <div class="palette-grid">${colors.map(c => `<button type="button" class="palette-swatch" data-choice="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join('')}</div>
       <form class="palette-custom"><label>HEX <input id="${id}-hex" aria-label="HEX" maxlength="7" placeholder="#1855ba" autocomplete="off" spellcheck="false"></label><button type="submit">${pl.applyColor}</button></form>
       <span class="palette-error" role="status" hidden>${pl.invalidColor}</span>
@@ -21,7 +22,7 @@ export function showColor(id: PaletteId, value: string) {
   if (!b) return
   const safe = valid(value) ? value : ''
   b.dataset.color = safe
-  b.title = safe || pl.noColor
+  b.title = safe || (id === 'highlight' ? pl.noBackground : pl.defaultColor)
   const sample = b.querySelector<HTMLElement>('.palette-sample')!
   sample.style.background = safe || ''
   sample.classList.toggle('no-color', !safe)
@@ -38,8 +39,8 @@ export function bindPalettes(apply: (id: PaletteId, value: string, control: HTML
   for (const id of ['color', 'highlight'] as const) {
     const trigger = button(id), menu = panel(id), field = hex(id)
     const error = menu.querySelector<HTMLElement>('.palette-error')!
-    function commit(value: string) {
-      if (!valid(value)) { error.hidden = false; return }
+    function commit(value: string, reset = false) {
+      if (!reset && !valid(value)) { error.hidden = false; return }
       close()
       // Спочатку фіксуємо значення, лише потім повертаємо фокус.
       trigger.focus({ preventScroll: true })
@@ -56,11 +57,11 @@ export function bindPalettes(apply: (id: PaletteId, value: string, control: HTML
       error.hidden = true
     })
     menu.addEventListener('mousedown', event => {
-      if ((event.target as HTMLElement).closest('.palette-swatch')) event.preventDefault()
+      if ((event.target as HTMLElement).closest('[data-choice]')) event.preventDefault()
     })
     menu.addEventListener('click', event => {
       const swatch = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-choice]')
-      if (swatch) commit(swatch.dataset.choice!)
+      if (swatch) commit(swatch.dataset.choice!, swatch.dataset.choice === '')
     })
     menu.querySelector('form')!.addEventListener('submit', event => {
       event.preventDefault()
