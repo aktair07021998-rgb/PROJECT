@@ -1,10 +1,10 @@
 import { pl } from './locale'
 
 // Системні шрифти без зовнішніх завантажень. Наявність залежить від пристрою.
+// Для парафіяльних документів, молитов та оголошень: стримані, читабельні гарнітури.
 export const fontGroups = [
-  { label: pl.serifFonts, names: ['Times New Roman', 'Georgia', 'Cambria', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Constantia'] },
-  { label: pl.sansFonts, names: ['Arial', 'Calibri', 'Aptos', 'Verdana', 'Tahoma', 'Segoe UI', 'Trebuchet MS', 'Century Gothic', 'Helvetica'] },
-  { label: pl.monoFonts, names: ['Courier New', 'Consolas', 'Lucida Console'] },
+  { label: pl.serifFonts, names: ['Times New Roman', 'Georgia', 'Cambria', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Constantia', 'Bookman Old Style', 'Baskerville', 'Liberation Serif'] },
+  { label: pl.sansFonts, names: ['Arial', 'Calibri', 'Aptos', 'Verdana', 'Tahoma', 'Segoe UI'] },
 ] as const
 
 export function fontOptions() {
