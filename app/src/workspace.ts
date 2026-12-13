@@ -3,11 +3,11 @@ import { pl } from './locale'
 export function workspaceMarkup() {
   return `<section class="workspace" aria-label="${pl.workspace}">
     <div class="workspace-tools">
-      <label for="paperWidth">${pl.paperWidth}</label>
+      <label for="paperWidth" class="width-caption" title="${pl.paperWidth}">↔</label>
       <input id="paperWidth" type="range" min="320" max="1600" step="1" value="794" aria-label="${pl.paperWidth}">
       <output id="paperWidthValue" for="paperWidth">794 px</output>
-      <button id="paperDefault" type="button" aria-pressed="true">${pl.paperDefault}</button>
-      <button id="paperFull" type="button" aria-pressed="false">${pl.paperFull}</button>
+      <button id="paperDefault" type="button" aria-pressed="true" aria-label="${pl.paperDefault}" title="${pl.paperDefault}">↺</button>
+      <button id="paperFull" type="button" aria-pressed="false" aria-label="${pl.paperFull}" title="${pl.paperFull}">⛶</button>
     </div>
     <div id="paperTrack" class="paper-track"><div id="paperShell" class="paper-shell">
       <div id="editor" class="paper"></div>

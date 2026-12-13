@@ -37,3 +37,22 @@ test('Повна і стандартна ширина, повзунок, пер�
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await expect(editor).toHaveText('Próba szerokości')
 })
+
+test('Компактна панель ширини зберігає всі інструменти на ПК та телефоні', async ({page}) => {
+  for (const width of [320, 390, 1280, 1920]) {
+    await page.setViewportSize({width,height:900})
+    await page.goto('/')
+    const tools = page.locator('.workspace-tools')
+    await expect(tools).toBeVisible()
+    const bounds = await tools.boundingBox()
+    expect(bounds!.height).toBeLessThanOrEqual(36)
+    expect(bounds!.width).toBeLessThanOrEqual(300)
+    await expect(page.getByRole('button',{name:'Standardowa',exact:true})).toBeVisible()
+    await expect(page.getByRole('button',{name:'Pełna szerokość',exact:true})).toBeVisible()
+    await expect(page.locator('#paperWidth')).toBeVisible()
+    await page.locator('#paperFull').click()
+    await expect(page.locator('#paperFull')).toHaveAttribute('aria-pressed','true')
+    await page.locator('#paperDefault').click()
+    await expect(page.locator('#paperDefault')).toHaveAttribute('aria-pressed','true')
+  }
+})

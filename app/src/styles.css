@@ -31,3 +31,13 @@ main{padding:12px clamp(8px,2vw,28px) 68px}
 @media(max-width:850px){header{padding:10px 12px}.toolbar button,.toolbar select{font-size:14px}.workspace-tools{justify-content:flex-start}.workspace-tools input[type=range]{flex:1 1 100px;max-width:250px}.tiptap{padding:28px 24px}}
 @media(max-width:600px){header .row:not(.toolbar) #name{flex:1 1 100%}.row:not(.toolbar)>button{flex:1 1 auto;padding:7px}.toolbar{gap:6px}.toolbar label{min-width:0}.toolbar select{min-height:44px}.toolbar button{min-height:44px}.workspace-tools{gap:6px 8px}.workspace-tools label{font-size:12px}.workspace-tools button{min-height:40px}.workspace-tools input[type=range]{min-width:0;max-width:150px}.paper-track{padding:0}.paper-grip{display:none}.paper{min-height:60vh}.tiptap{padding:22px 18px}.palette-panel{max-height:calc(100dvh - min(45vh,260px) - 12px);overflow:auto}}
 @media print{.workspace-tools,.paper-grip{display:none}.paper-track{padding:0}.paper-shell{width:100%!important}.paper{min-height:0}}
+
+/* Компактне керування шириною, без окремої високої панелі. */
+.workspace-tools{width:max-content;max-width:100%;margin:0 auto 6px;gap:4px;flex-wrap:nowrap;justify-content:center;min-height:28px;color:#aeb6c1;font-size:11px}
+.workspace-tools .width-caption{font-size:15px;line-height:1;cursor:default;margin-right:2px}
+.workspace-tools input[type=range]{width:clamp(64px,12vw,138px);min-height:22px;max-width:138px;flex:0 1 auto}
+.workspace-tools output{min-width:52px;font-size:11px}
+.workspace-tools button{width:28px;min-width:28px;min-height:28px;padding:2px;font-size:16px;line-height:1;border-radius:4px}
+main{padding-top:6px}
+@media(max-width:600px){.workspace-tools{gap:4px;margin-bottom:6px;min-height:36px}.workspace-tools button{width:36px;min-width:36px;min-height:36px}.workspace-tools input[type=range]{min-height:32px;width:clamp(68px,24vw,128px)}}
+@media print{.workspace-tools{display:none}}
