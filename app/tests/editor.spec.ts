@@ -152,7 +152,7 @@ test('Стиль витримує кліки в різних абзацах, п�
     const span = editor.locator('span').filter({ hasText: word })
     await expect(span).toHaveCSS('font-size', '32px')
     await expect(span).toHaveCSS('font-family', 'Arial')
-    await expect(span).toHaveCSS('font-weight', '700')
+    await expect(editor.locator('strong').filter({ hasText: word })).toHaveCount(1)
   }
   await expect(page.locator('#size')).toHaveValue('24')
   await expect(page.locator('#font')).toHaveValue('Arial')

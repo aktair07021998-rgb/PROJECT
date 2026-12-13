@@ -25,7 +25,7 @@ jobs:
       - name: Package offline HTML
         run: node scripts/offline.mjs
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Browser smoke tests
         run: npm run test:smoke
       - name: Upload evidence
