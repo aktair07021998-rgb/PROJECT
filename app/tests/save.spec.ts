@@ -15,7 +15,8 @@ test('Єдине вікно збереження: DOCX з форматуванн
   await page.locator('#save').click()
   await expect(page.locator('#saveDialog')).toBeVisible()
   await page.locator('#saveName').fill('Modlitwa')
-  const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#saveConfirm').click()])
+  await page.locator('#saveConfirm').click()
+  const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#saveDownload').click()])
   expect(download.suggestedFilename()).toBe('Modlitwa.docx')
   const path = (await download.path())!
   expect((await readFile(path)).subarray(0,2).toString()).toBe('PK')
@@ -33,7 +34,7 @@ test('Вибір системного шляху та запис TXT через 
     const w=window as any
     w.showSaveFilePicker=async (options:any) => {
       w.picked=options.suggestedName
-      return {createWritable:async()=>({write:async (blob:Blob)=>{w.written=await blob.text()},close:async()=>{w.closed=true},abort:async()=>{}})}
+      return {createWritable:async()=>({write:async (blob:Blob)=>{w.written=await blob.text()},close:async()=>{w.writerClosed=true},abort:async()=>{}})}
     }
   })
   await page.locator('.tiptap').fill('Tekst')
@@ -42,7 +43,7 @@ test('Вибір системного шляху та запис TXT через 
   await page.locator('input[name=saveFormat][value=txt]').check()
   await page.locator('#saveConfirm').click()
   await expect(page.locator('#status')).toHaveText('Plik zapisany.')
-  expect(await page.evaluate(()=>[(window as any).picked,(window as any).written,(window as any).closed])).toEqual(['Próba.txt','Tekst',true])
+  expect(await page.evaluate(()=>[(window as any).picked,(window as any).written,(window as any).writerClosed])).toEqual(['Próba.txt','Tekst',true])
 })
 
 test('PDF відкриває друк; відміна вікна не запускає експорт', async ({page}) => {
@@ -57,4 +58,29 @@ test('PDF відкриває друк; відміна вікна не запус
   await page.locator('#saveConfirm').click()
   expect(await page.evaluate(()=> (window as any).printed)).toBe('Ogłoszenie')
   await expect(page.locator('#status')).toContainText('Zapisz jako PDF')
+})
+
+test('Заблокований picker залишає явне завантаження і документ', async ({page}) => {
+  await page.goto('/')
+  await page.evaluate(() => { (window as any).showSaveFilePicker = async () => { throw new DOMException('Blocked','SecurityError') } })
+  await page.locator('.tiptap').fill('Tekst')
+  await page.locator('#save').click()
+  await page.locator('input[name=saveFormat][value=txt]').check()
+  await page.locator('#saveConfirm').click()
+  await expect(page.locator('#saveDialog')).toBeVisible()
+  await expect(page.locator('#saveNotice')).toContainText('Nie można otworzyć')
+  await expect(page.locator('#saveDownload')).toBeVisible()
+  const [file] = await Promise.all([page.waitForEvent('download'),page.locator('#saveDownload').click()])
+  expect(await readFile((await file.path())!,'utf8')).toBe('Tekst')
+  await page.locator('#saveCancel').click()
+  await expect(page.locator('.tiptap')).toHaveText('Tekst')
+})
+test('Скасування системного діалогу не оголошує файл збереженим', async ({page}) => {
+  await page.goto('/')
+  await page.evaluate(() => { (window as any).showSaveFilePicker = async () => { throw new DOMException('Canceled','AbortError') } })
+  await page.locator('#save').click()
+  await page.locator('#saveConfirm').click()
+  await expect(page.locator('#saveNotice')).toContainText('Anulowano')
+  await expect(page.locator('#saveDownload')).toBeHidden()
+  await expect(page.locator('#status')).not.toHaveText('Plik zapisany.')
 })

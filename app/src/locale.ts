@@ -20,5 +20,6 @@ export const pl = {
   saveTitle: 'Zapisz dokument', saveFormat: 'Wybierz format', cancel: 'Anuluj', printPDF: 'Zapisz jako PDF',
   wordDescription: 'Do dalszej edycji, zachowuje podstawowe formatowanie.', pdfDescription: 'Do wydruku lub udostępnienia. Otwiera okno drukowania.', txtDescription: 'Sam tekst, bez kolorów i formatowania.',
   savedFile: 'Plik zapisany.', downloadedFile: 'Plik przekazany do pobrania. Sprawdź folder pobierania.', saveError: 'Nie udało się zapisać pliku. Spróbuj ponownie.', pdfInstructions: 'W oknie drukowania wybierz „Zapisz jako PDF”.',
+  downloadReady: 'Pobierz plik', pickerUnavailable: 'Nie można otworzyć wyboru folderu w tym oknie. Plik jest gotowy. Kliknij Pobierz plik. Jeśli pobieranie jest zablokowane, otwórz edytor z pliku HTML w Chrome lub Edge.', downloadCheck: 'Sprawdź pobrane pliki. Jeśli nic się nie pobrało, otwórz edytor poza podglądem.', saveCanceled: 'Anulowano wybór folderu. Możesz spróbować ponownie.',
   clearHighlight: 'Usuń kolor tła tekstu', fontDefault: 'Domyślna', fontSizeDefault: 'Domyślny',
 } as const

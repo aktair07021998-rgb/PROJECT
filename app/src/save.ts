@@ -19,15 +19,16 @@ export function saveMarkup() {
       <label class="format-choice"><input type="radio" name="saveFormat" value="pdf"><span><strong>PDF (.pdf)</strong><small>${pl.pdfDescription}</small></span></label>
       <label class="format-choice"><input type="radio" name="saveFormat" value="txt"><span><strong>Tekst (.txt)</strong><small>${pl.txtDescription}</small></span></label>
     </fieldset>
+    <div id="saveFallback" hidden><p id="saveNotice" role="status"></p><a id="saveDownload" class="save-download" hidden>${pl.downloadReady}</a></div>
     <div class="save-actions"><button type="button" id="saveCancel">${pl.cancel}</button><button type="submit" class="primary" id="saveConfirm">${pl.save}</button></div>
   </form></dialog>`
 }
 
-async function saveFile(filename: string, type: 'txt' | 'docx', make: () => Promise<Blob>) {
+async function saveFile(filename: string, type: 'txt' | 'docx', make: () => Promise<Blob>, offer: (blob: Blob, filename: string) => void) {
   const picker = (window as Window & {showSaveFilePicker?: Picker}).showSaveFilePicker
   let handle: FileHandle | undefined
   // Системний діалог викликаємо до асинхронного пакування, поки діє жест користувача.
-  if (picker) {
+  if (picker && window.top === window) {
     try {
       handle = await picker.call(window,{suggestedName:filename,types:[{description:type.toUpperCase(),accept:{[mime[type]]:['.'+type]}}],excludeAcceptAllOption:true})
     } catch (e) {
@@ -42,16 +43,10 @@ async function saveFile(filename: string, type: 'txt' | 'docx', make: () => Prom
     catch (e) { try { await writer.abort() } catch {} throw e }
     return 'saved'
   }
-  // У браузерах/вбудованих переглядачах без доступу до системного діалогу.
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10000)
-  return 'downloaded'
+  // Не запускаємо приховане завантаження після асинхронного пакування.
+  // Залишаємо видиму кнопку, щоб завантаження було окремим жестом.
+  offer(blob, filename)
+  return 'ready'
 }
 
 export function bindSave(current: () => Editor, title: () => string, report: (message:string) => void) {
@@ -60,14 +55,46 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
   const name = document.getElementById('saveName') as HTMLInputElement
   const button = document.getElementById('save') as HTMLButtonElement
   const confirm = document.getElementById('saveConfirm') as HTMLButtonElement
+  const fallback = document.getElementById('saveFallback')!
+  const notice = document.getElementById('saveNotice')!
+  const download = document.getElementById('saveDownload') as HTMLAnchorElement
+  const cancel = document.getElementById('saveCancel') as HTMLButtonElement
+  let url: string | undefined
   let busy = false
+  function resetFallback() {
+    if (url) URL.revokeObjectURL(url)
+    url = undefined
+    download.removeAttribute('href')
+    download.hidden = true
+    fallback.hidden = true
+    notice.textContent = ''
+  }
+  function offer(blob: Blob, filename: string) {
+    resetFallback()
+    url = URL.createObjectURL(blob)
+    download.href = url
+    download.download = filename
+    download.hidden = false
+    fallback.hidden = false
+    notice.textContent = pl.pickerUnavailable
+    download.focus()
+  }
+  download.onclick = () => {
+    notice.textContent = pl.downloadCheck
+    report(pl.downloadedFile)
+  }
+  dialog.addEventListener('cancel', event => { if (busy) event.preventDefault() })
+  dialog.addEventListener('close', resetFallback)
+  name.addEventListener('input', resetFallback)
   button.onclick = () => {
     if (busy) return
+    resetFallback()
     name.value = title().trim() || 'Dokument'
     dialog.showModal()
   }
-  document.getElementById('saveCancel')!.onclick = () => dialog.close()
+  cancel.onclick = () => { if (!busy) dialog.close() }
   form.addEventListener('change', () => {
+    resetFallback()
     confirm.textContent = new FormData(form).get('saveFormat') === 'pdf' ? pl.printPDF : pl.save
   })
   form.onsubmit = async event => {
@@ -78,8 +105,9 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
     const editor = current()
     const content = editor.getJSON()
     const text = editor.getText({blockSeparator:'\n'})
-    dialog.close()
+    resetFallback()
     if (format === 'pdf') {
+      dialog.close()
       report(pl.pdfInstructions)
       const previous = document.title
       document.title = filename.replace(/\.pdf$/i,'')
@@ -88,10 +116,15 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
     }
     busy = true
     button.disabled = true
+    confirm.disabled = true
+    cancel.disabled = true
+    name.disabled = true
+    for (const input of form.querySelectorAll<HTMLInputElement>('input[type=radio]')) input.disabled = true
     try {
-      const result = await saveFile(filename,format,() => format === 'docx' ? wordBlob(content) : Promise.resolve(new Blob([text],{type:'text/plain;charset=utf-8'})))
-      if (result !== 'canceled') report(result === 'saved' ? pl.savedFile : pl.downloadedFile)
-    } catch (e) { if (!canceled(e)) report(pl.saveError) }
-    finally { busy = false; button.disabled = false }
+      const result = await saveFile(filename,format,() => format === 'docx' ? wordBlob(content) : Promise.resolve(new Blob([text],{type:'text/plain;charset=utf-8'})), offer)
+      if (result === 'saved') { dialog.close(); report(pl.savedFile) }
+      if (result === 'canceled') { fallback.hidden = false; notice.textContent = pl.saveCanceled }
+    } catch (e) { if (!canceled(e)) { fallback.hidden = false; notice.textContent = pl.saveError; report(pl.saveError) } }
+    finally { busy = false; button.disabled = false; confirm.disabled = false; cancel.disabled = false; name.disabled = false; for (const input of form.querySelectorAll<HTMLInputElement>('input[type=radio]')) input.disabled = false }
   }
 }
