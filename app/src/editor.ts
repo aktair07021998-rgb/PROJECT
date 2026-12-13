@@ -2,6 +2,7 @@ import { Editor, type JSONContent } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { TextStyleKit } from '@tiptap/extension-text-style'
 import TextAlign from '@tiptap/extension-text-align'
+import { PersistentTyping } from './typing'
 import { pl } from './locale'
 
 // Один редакторний стан; таблиці та зображення не підключаються.
@@ -11,6 +12,7 @@ export function createEditor(element: HTMLElement, onChange: () => void, onState
     extensions: [
       StarterKit.configure({ link: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, heading: false, strike: false }),
       TextStyleKit,
+      PersistentTyping,
       TextAlign.configure({ types: ['paragraph'] }),
     ],
     content: initialContent,

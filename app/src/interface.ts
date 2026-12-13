@@ -1,11 +1,12 @@
 import type { Editor } from '@tiptap/core'
+import { chooseStyle, chooseToggle, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
 import { pl } from './locale'
 
 export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.1 • PROTOTYP</span></div>
+      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.2 • PROTOTYP</span></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button">${pl.open}</button>
@@ -35,121 +36,88 @@ export function element<T extends HTMLElement>(id: string): T {
   if (!node) throw new Error('Missing element: ' + id)
   return node as T
 }
-type TypingStyle = { fontFamily: string; fontSize: string; color: string; backgroundColor: string }
-const defaults: TypingStyle = { fontFamily: '', fontSize: '', color: '', backgroundColor: '' }
-let typing: TypingStyle = { ...defaults }
-let currentEditor: Editor | undefined
-let applying = false
-let savedSelection: { from: number; to: number } | undefined
-const styleIds = ['font', 'size', 'color', 'highlight'] as const
-
-// Налаштування введення залишаються активними до явної зміни або нового документа.
-// Виділений текст форматується відразу. Невибраний раніше текст не змінюється.
-function applyTyping(editor: Editor) {
-  if (applying || !editor.state.selection.empty) return
-  const type = editor.schema.marks.textStyle
-  if (!type) return
-  const state = editor.state
-  const marks = state.storedMarks ?? state.selection.$from.marks()
-  const previous = marks.find(mark => mark.type === type)
-  const attrs = { ...previous?.attrs }
-  for (const key of Object.keys(typing) as (keyof TypingStyle)[]) {
-    attrs[key] = typing[key] || null
-  }
-  const next = Object.values(attrs).some(value => value != null && value !== '') ? type.create(attrs) : null
-  if ((next && previous?.eq(next)) || (!next && !previous)) return
-  applying = true
-  try {
-    let tr = state.tr.removeStoredMark(type)
-    if (next) tr = tr.addStoredMark(next)
-    editor.view.dispatch(tr.setMeta('addToHistory', false))
-  } finally { applying = false }
-}
-export function attachTypingStyle(editor: Editor) {
-  currentEditor = editor
-  typing = { ...defaults }
-  savedSelection = undefined
-  // Після кліку/переміщення курсора ProseMirror скидає storedMarks.
-  // Відновлюємо явно вибраний стиль після завершення транзакції.
-  editor.on('selectionUpdate', () => {
-    if (currentEditor === editor && !applying) queueMicrotask(() => {
-      if (currentEditor === editor && !editor.isDestroyed && editor.isFocused) applyTyping(editor)
-    })
-  })
-  editor.on('focus', () => {
-    queueMicrotask(() => {
-      if (currentEditor === editor && !editor.isDestroyed) applyTyping(editor)
-    })
-  })
-}
 export function bindFormatting(current: () => Editor) {
-  const commands: Record<string, () => boolean> = {
-    bold: () => current().chain().focus().toggleBold().run(),
-    italic: () => current().chain().focus().toggleItalic().run(),
-    underline: () => current().chain().focus().toggleUnderline().run(),
-    bullet: () => current().chain().focus().toggleBulletList().run(),
-    ordered: () => current().chain().focus().toggleOrderedList().run(),
-    undo: () => current().chain().focus().undo().run(),
-    redo: () => current().chain().focus().redo().run(),
+  let focusTicket = 0
+  // Нове натискання користувача скасовує відкладене повернення фокусу.
+  document.addEventListener('pointerdown', () => { focusTicket++ }, true)
+  function resumeTyping(editor: Editor, control: HTMLElement) {
+    const ticket = ++focusTicket
+    const restore = () => {
+      if (ticket !== focusTicket || editor !== current() || editor.isDestroyed) return
+      const active = document.activeElement
+      if (active !== control && active !== document.body && !editor.view.dom.contains(active)) return
+      editor.view.focus()
+      syncTyping(editor)
+      renderFormatting(editor)
+    }
+    // Синхронно: наступна клавіша має потрапити до документа. Повторна
+    // перевірка потрібна для нативних селекторів, які закриваються після change.
+    restore()
+    requestAnimationFrame(restore)
+    window.setTimeout(restore, 80)
+  }
+  const commands: Record<string, (editor: Editor) => boolean> = {
+    bold: editor => { chooseToggle(editor, 'bold', !editor.isActive('bold')); return editor.commands.toggleBold() },
+    italic: editor => { chooseToggle(editor, 'italic', !editor.isActive('italic')); return editor.commands.toggleItalic() },
+    underline: editor => { chooseToggle(editor, 'underline', !editor.isActive('underline')); return editor.commands.toggleUnderline() },
+    bullet: editor => editor.commands.toggleBulletList(),
+    ordered: editor => editor.commands.toggleOrderedList(),
+    undo: editor => editor.commands.undo(),
+    redo: editor => editor.commands.redo(),
   }
   for (const [id, command] of Object.entries(commands)) {
     const button = element<HTMLButtonElement>(id)
     button.addEventListener('mousedown', event => event.preventDefault())
-    button.addEventListener('click', () => { command() })
+    button.addEventListener('click', () => {
+      const editor = current()
+      command(editor)
+      resumeTyping(editor, button)
+    })
   }
-  function capture() {
-    const { from, to } = current().state.selection
-    savedSelection = { from, to }
-  }
-  for (const id of [...styleIds, 'align']) {
-    const control = element(id)
-    control.addEventListener('pointerdown', capture)
-    control.addEventListener('focus', capture)
-  }
-  function changeStyle(key: keyof TypingStyle, value: string) {
+  function changeStyle(key: StyleKey, value: string, control: HTMLElement) {
     const editor = current()
-    typing[key] = value
-    const range = savedSelection ?? { from: editor.state.selection.from, to: editor.state.selection.to }
-    savedSelection = undefined
-    const chain = editor.chain().setTextSelection(range)
+    // Стан ProseMirror зберігає виділення при втраті DOM-фокусу.
+    // Не викликаємо setTextSelection повторно: це скидало storedMarks.
+    chooseStyle(editor, key, value)
     switch (key) {
-      case 'fontFamily': value ? chain.setFontFamily(value) : chain.unsetFontFamily(); break
-      case 'fontSize': value ? chain.setFontSize(value) : chain.unsetFontSize(); break
-      case 'color': value ? chain.setColor(value) : chain.unsetColor(); break
-      case 'backgroundColor': value ? chain.setBackgroundColor(value) : chain.unsetBackgroundColor(); break
+      case 'fontFamily': value ? editor.commands.setFontFamily(value) : editor.commands.unsetFontFamily(); break
+      case 'fontSize': value ? editor.commands.setFontSize(value) : editor.commands.unsetFontSize(); break
+      case 'color': value ? editor.commands.setColor(value) : editor.commands.unsetColor(); break
+      case 'backgroundColor': value ? editor.commands.setBackgroundColor(value) : editor.commands.unsetBackgroundColor(); break
     }
-    chain.focus().run()
-    applyTyping(editor)
-    renderFormatting(editor)
+    syncTyping(editor)
+    resumeTyping(editor, control)
   }
-  element<HTMLSelectElement>('font').onchange = e => changeStyle('fontFamily', (e.target as HTMLSelectElement).value)
-  element<HTMLSelectElement>('size').onchange = e => {
-    const value = (e.target as HTMLSelectElement).value
-    changeStyle('fontSize', value ? value + 'pt' : '')
-  }
-  element<HTMLInputElement>('color').onchange = e => changeStyle('color', (e.target as HTMLInputElement).value)
-  element<HTMLInputElement>('highlight').onchange = e => changeStyle('backgroundColor', (e.target as HTMLInputElement).value)
+  const font = element<HTMLSelectElement>('font')
+  font.onchange = () => changeStyle('fontFamily', font.value, font)
+  const size = element<HTMLSelectElement>('size')
+  size.onchange = () => changeStyle('fontSize', size.value ? size.value + 'pt' : '', size)
+  const color = element<HTMLInputElement>('color')
+  color.onchange = () => changeStyle('color', color.value, color)
+  const highlight = element<HTMLInputElement>('highlight')
+  highlight.onchange = () => changeStyle('backgroundColor', highlight.value, highlight)
   const clear = element<HTMLButtonElement>('clearHighlight')
-  clear.addEventListener('mousedown', event => { event.preventDefault(); capture() })
-  clear.onclick = () => changeStyle('backgroundColor', '')
-  element<HTMLSelectElement>('align').onchange = e => {
+  clear.addEventListener('mousedown', event => event.preventDefault())
+  clear.onclick = () => changeStyle('backgroundColor', '', clear)
+  const align = element<HTMLSelectElement>('align')
+  align.onchange = () => {
     const editor = current()
-    const value = (e.target as HTMLSelectElement).value
-    const range = savedSelection ?? { from: editor.state.selection.from, to: editor.state.selection.to }
-    savedSelection = undefined
-    editor.chain().setTextSelection(range).setTextAlign(value).focus().run()
+    editor.commands.setTextAlign(align.value)
+    resumeTyping(editor, align)
   }
 }
 export function renderFormatting(editor: Editor) {
-  for (const [id, mark] of Object.entries({ bold: 'bold', italic: 'italic', underline: 'underline', bullet: 'bulletList', ordered: 'orderedList' })) {
+  for (const mark of ['bold', 'italic', 'underline'] as const) {
+    element<HTMLButtonElement>(mark).setAttribute('aria-pressed', String(editor.state.selection.empty ? chosenToggle(editor, mark) : editor.isActive(mark)))
+  }
+  for (const [id, mark] of Object.entries({ bullet: 'bulletList', ordered: 'orderedList' })) {
     element<HTMLButtonElement>(id).setAttribute('aria-pressed', String(editor.isActive(mark)))
   }
   element<HTMLButtonElement>('undo').disabled = !editor.can().undo()
   element<HTMLButtonElement>('redo').disabled = !editor.can().redo()
-  // Панель відображає вибраний стиль введення, а не скидає його при кліку.
-  if (document.activeElement?.id !== 'font') element<HTMLSelectElement>('font').value = typing.fontFamily
-  if (document.activeElement?.id !== 'size') element<HTMLSelectElement>('size').value = typing.fontSize.replace(/pt$/, '')
-  if (document.activeElement?.id !== 'color') element<HTMLInputElement>('color').value = typing.color || '#f2f4f7'
-  if (document.activeElement?.id !== 'highlight') element<HTMLInputElement>('highlight').value = typing.backgroundColor || '#fff19c'
+  if (document.activeElement?.id !== 'font') element<HTMLSelectElement>('font').value = chosenStyle(editor, 'fontFamily')
+  if (document.activeElement?.id !== 'size') element<HTMLSelectElement>('size').value = chosenStyle(editor, 'fontSize').replace(/pt$/, '')
+  if (document.activeElement?.id !== 'color') element<HTMLInputElement>('color').value = chosenStyle(editor, 'color') || '#f2f4f7'
+  if (document.activeElement?.id !== 'highlight') element<HTMLInputElement>('highlight').value = chosenStyle(editor, 'backgroundColor') || '#fff19c'
   if (document.activeElement?.id !== 'align') element<HTMLSelectElement>('align').value = editor.getAttributes('paragraph').textAlign || 'left'
 }
