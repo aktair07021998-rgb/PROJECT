@@ -1,13 +1,14 @@
 import type { Editor } from '@tiptap/core'
 import { chooseStyle, chooseToggle, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
 import { pl } from './locale'
+import { workspaceMarkup, bindWorkspace } from './workspace'
 import { paletteMarkup, bindPalettes, showColor } from './palette'
 
 export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.5 • PROTOTYP</span></div>
+      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.6 • PROTOTYP</span></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button">${pl.open}</button>
@@ -29,7 +30,7 @@ export function mount(root: HTMLElement) {
       </div>
       <p class="warning">${pl.warning}</p>
     </header>
-    <main><div id="editor" class="paper"></div></main>
+    <main>${workspaceMarkup()}</main>
     <footer id="status" role="status">${pl.ready}</footer>`
 }
 export function element<T extends HTMLElement>(id: string): T {
@@ -38,6 +39,7 @@ export function element<T extends HTMLElement>(id: string): T {
   return node as T
 }
 export function bindFormatting(current: () => Editor) {
+  bindWorkspace()
   let focusTicket = 0
   // Нове натискання користувача скасовує відкладене повернення фокусу.
   document.addEventListener('pointerdown', () => { focusTicket++ }, true)

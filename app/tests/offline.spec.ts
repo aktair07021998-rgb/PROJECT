@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 test('Самодостатній HTML офлайн: форматування без повторного кліку', async ({ page, context }) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.5.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.6.html')).href)
   const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
   await editor.click()
   await page.keyboard.type('Start')
@@ -23,11 +23,23 @@ test('Самодостатній HTML офлайн: форматування б�
 
 test('Офлайн HTML: палітра і клік після вибору кольору', async ({ page, context }) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.5.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.6.html')).href)
   const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
   await page.locator('#color').click()
   await page.locator('#color-palette [data-choice="#1855ba"]').click()
   await editor.click({ position: { x: 100, y: 130 } })
   await page.keyboard.type('Test')
   await expect(editor.locator('span').filter({ hasText: 'Test' })).toHaveCSS('color', 'rgb(24, 85, 186)')
+})
+
+test('Офлайн HTML: ширина аркуша змінюється без втрати тексту', async ({ page, context }) => {
+  await context.setOffline(true)
+  await page.setViewportSize({width:1440,height:900})
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.6.html')).href)
+  await page.locator('.tiptap').fill('Dokument')
+  await page.locator('#paperFull').click()
+  expect((await page.locator('#paperShell').boundingBox())!.width).toBeGreaterThan(1200)
+  await page.locator('#paperDefault').click()
+  await expect(page.locator('#paperShell')).toHaveCSS('width','794px')
+  await expect(page.locator('.tiptap')).toHaveText('Dokument')
 })

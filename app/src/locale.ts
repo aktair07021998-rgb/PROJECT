@@ -15,5 +15,6 @@ export const pl = {
   tooLarge: 'Plik jest za duży dla wersji próbnej (maks. 1 MB).',
   applyColor: 'Zastosuj', invalidColor: 'Wpisz poprawny kolor HEX, np. #1855BA.', noColor: 'Brak koloru', noBackground: 'Brak tła (domyślne)', defaultColor: 'Kolor domyślny',
   contrastHint: 'Pokazujemy tła czytelne z bieżącym kolorem tekstu.', noMatchingBackground: 'Brak pasujących kolorów. Zmień kolor tekstu lub wybierz brak tła.', lowContrast: 'Ten kolor tła jest zbyt podobny do tekstu lub strony.',
+  workspace: 'Obszar roboczy', paperWidth: 'Szerokość strony', paperDefault: 'Standardowa', paperFull: 'Pełna szerokość', resizePaper: 'Przeciągnij, aby zmienić szerokość',
   clearHighlight: 'Usuń kolor tła tekstu', fontDefault: 'Domyślna', fontSizeDefault: 'Domyślny',
 } as const

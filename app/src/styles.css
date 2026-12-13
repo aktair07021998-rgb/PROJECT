@@ -16,3 +16,18 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top
 .palette-default{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:10px;text-align:left;font-size:13px}.palette-default .palette-sample{width:24px;height:20px;flex-shrink:0}
 
 .palette-swatch[hidden],.palette-note[hidden]{display:none}.palette-note{font-size:12px;line-height:1.4;margin:8px 0 0;color:#c7cdd6}
+
+/* Гнучка оболонка та ширина перегляду; формат документа не змінюється. */
+header{padding:14px clamp(10px,2vw,32px)}.top,.row{gap:8px}.top{margin-bottom:10px}.row{margin-bottom:10px}
+header .row:not(.toolbar) #name{min-width:0;flex:1 1 200px}
+.toolbar{column-gap:8px;row-gap:8px}.toolbar>*{max-width:100%}.toolbar select{max-width:100%}
+main{padding:12px clamp(8px,2vw,28px) 68px}
+.workspace{min-width:0}.workspace-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;margin:0 auto 12px;color:#c7cdd6;font-size:13px}
+.workspace-tools label{white-space:nowrap}.workspace-tools input[type=range]{width:clamp(100px,20vw,260px);min-height:32px;padding:0;accent-color:#9dbcf5;border:0;background:transparent;cursor:pointer}
+.workspace-tools output{min-width:64px;font-variant-numeric:tabular-nums;text-align:center}.workspace-tools button{min-height:34px;padding:6px 10px;font-size:13px}
+.paper-track{width:100%;min-width:0;padding:0 10px}.paper-shell{position:relative;max-width:100%;margin:auto;width:min(100%,794px)}.paper{width:100%;min-width:0;min-height:max(60vh,400px)}.tiptap{min-height:inherit;padding:clamp(22px,4vw,56px) clamp(18px,5vw,64px)}
+.paper-grip{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;touch-action:none;z-index:2;border-radius:4px}.paper-grip.left{right:100%}.paper-grip.right{left:100%}.paper-grip::after{content:'';position:absolute;top:45%;height:44px;width:3px;background:#59616d;border-radius:3px;left:3px}.paper-grip:hover,.resizing .paper-grip{background:#9dbcf533}.resizing{user-select:none}
+.palette-panel{max-width:calc(100vw - 24px)}
+@media(max-width:850px){header{padding:10px 12px}.toolbar button,.toolbar select{font-size:14px}.workspace-tools{justify-content:flex-start}.workspace-tools input[type=range]{flex:1 1 100px;max-width:250px}.tiptap{padding:28px 24px}}
+@media(max-width:600px){header .row:not(.toolbar) #name{flex:1 1 100%}.row:not(.toolbar)>button{flex:1 1 auto;padding:7px}.toolbar{gap:6px}.toolbar label{min-width:0}.toolbar select{min-height:44px}.toolbar button{min-height:44px}.workspace-tools{gap:6px 8px}.workspace-tools label{font-size:12px}.workspace-tools button{min-height:40px}.workspace-tools input[type=range]{min-width:0;max-width:150px}.paper-track{padding:0}.paper-grip{display:none}.paper{min-height:60vh}.tiptap{padding:22px 18px}.palette-panel{max-height:calc(100dvh - min(45vh,260px) - 12px);overflow:auto}}
+@media print{.workspace-tools,.paper-grip{display:none}.paper-track{padding:0}.paper-shell{width:100%!important}.paper{min-height:0}}
