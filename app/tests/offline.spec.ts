@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 test('Самодостатній HTML офлайн: форматування без повторного кліку', async ({ page, context }) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.2.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.3.html')).href)
   const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
   await editor.click()
   await page.keyboard.type('Start')
@@ -19,4 +19,15 @@ test('Самодостатній HTML офлайн: форматування б�
   await page.keyboard.type(' END')
   await expect(editor.locator('span').filter({ hasText: 'END' })).toHaveCSS('font-size', '32px')
   await expect(editor.locator('span').filter({ hasText: 'END' })).toHaveCSS('font-family', 'Georgia')
+})
+
+test('Офлайн HTML: палітра і клік після вибору кольору', async ({ page, context }) => {
+  await context.setOffline(true)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.3.html')).href)
+  const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
+  await page.locator('#color').click()
+  await page.locator('#color-palette [data-choice="#1855ba"]').click()
+  await editor.click({ position: { x: 100, y: 130 } })
+  await page.keyboard.type('Test')
+  await expect(editor.locator('span').filter({ hasText: 'Test' })).toHaveCSS('color', 'rgb(24, 85, 186)')
 })

@@ -40,11 +40,8 @@ test('Шрифт, розмір, кольори та вирівнювання', a
   await expect(editor.locator('span').first()).toHaveCSS('font-family', 'Arial')
   await expect(editor.locator('span').first()).toHaveCSS('font-size', '24px')
   for (const [id, value] of [['color', '#ff0000'], ['highlight', '#ffff00']]) {
-    await page.locator('#' + id).evaluate((node, color) => {
-      const input = node as HTMLInputElement
-      input.value = color
-      input.dispatchEvent(new Event('change', { bubbles: true }))
-    }, value)
+    await page.locator('#' + id).click()
+    await page.locator('#' + id + '-palette [data-choice="' + value + '"]').click()
   }
   await expect(editor.locator('span').first()).toHaveCSS('color', 'rgb(255, 0, 0)')
   await expect(editor.locator('span').first()).toHaveCSS('background-color', 'rgb(255, 255, 0)')
@@ -92,11 +89,8 @@ test('Розмір і кольори залишаються після клік�
   await page.locator('#size').selectOption('24')
   await page.locator('#font').selectOption('Arial')
   for (const [id, value] of [['color', '#ff0000'], ['highlight', '#ffff00']]) {
-    await page.locator('#' + id).evaluate((node, color) => {
-      const input = node as HTMLInputElement
-      input.value = color
-      input.dispatchEvent(new Event('change', { bubbles: true }))
-    }, value)
+    await page.locator('#' + id).click()
+    await page.locator('#' + id + '-palette [data-choice="' + value + '"]').click()
   }
   await editor.click({ position: { x: 140, y: 70 } })
   await editor.press('End')
@@ -156,4 +150,41 @@ test('Стиль витримує кліки в різних абзацах, п�
   }
   await expect(page.locator('#size')).toHaveValue('24')
   await expect(page.locator('#font')).toHaveValue('Arial')
+})
+
+test('Палітра: синій колір зберігається після реальних кліків по порожньому аркушу', async ({ page }) => {
+  const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
+  await page.locator('#color').click()
+  await page.locator('#color-palette [data-choice="#1855ba"]').click()
+  await expect(page.locator('#color-palette')).toBeHidden()
+  await expect(editor).toBeFocused()
+  await editor.click({ position: { x: 120, y: 120 } })
+  await page.keyboard.type('Blue')
+  await expect(editor.locator('span').filter({ hasText: 'Blue' })).toHaveCSS('color', 'rgb(24, 85, 186)')
+  await expect(page.locator('#color')).toHaveAttribute('data-color', '#1855ba')
+  await page.locator('#highlight').click()
+  await page.locator('#highlight-palette [data-choice="#ffff00"]').click()
+  await page.keyboard.type(' Highlight')
+  await expect(editor.locator('span').filter({ hasText: 'Highlight' })).toHaveCSS('background-color', 'rgb(255, 255, 0)')
+  await page.locator('#color').click()
+  await editor.click({ position: { x: 120, y: 180 } })
+  await expect(page.locator('#color-palette')).toBeHidden()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' Again')
+  await expect(editor.locator('span').filter({ hasText: 'Again' })).toHaveCSS('color', 'rgb(24, 85, 186)')
+})
+
+test('Власний HEX застосовується до виділення та зберігається після кліку', async ({ page }) => {
+  const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
+  await editor.fill('Próba')
+  await editor.press('Control+a')
+  await page.locator('#color').click()
+  await page.locator('#color-hex').fill('#12ab34')
+  await page.locator('#color-hex').press('Enter')
+  await expect(editor.locator('span')).toHaveCSS('color', 'rgb(18, 171, 52)')
+  await expect(page.locator('#color')).toHaveAttribute('data-color', '#12ab34')
+  await editor.click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' dalej')
+  await expect(editor.locator('span').filter({ hasText: 'dalej' })).toHaveCSS('color', 'rgb(18, 171, 52)')
 })
