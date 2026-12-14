@@ -1,39 +1,50 @@
-name: Export project handover snapshot
+name: Clean room handover acceptance
 on:
   push:
     branches: ['export/transfer-0.1.16-20261214']
 permissions:
   contents: read
 jobs:
-  export:
+  clean-room:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           ref: '8d5b76763c9e6f0c9cc6b921b91a4a01b318acbf'
-          fetch-depth: 0
           persist-credentials: false
-      - name: Export pinned source and reference snapshots
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p handover-export/references
-          git archive --format=zip --prefix=PROJECT/ -o handover-export/current-source.zip 8d5b76763c9e6f0c9cc6b921b91a4a01b318acbf
-          git ls-tree -r 8d5b76763c9e6f0c9cc6b921b91a4a01b318acbf > handover-export/current-tree.txt
-          git log --format='%H %aI %s' 8d5b76763c9e6f0c9cc6b921b91a4a01b318acbf > handover-export/current-history.txt
-          printf '%s\n' '8d5b76763c9e6f0c9cc6b921b91a4a01b318acbf' > handover-export/source-commit.txt
-          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/main.zip 48b8cb5048e4727e17ba1cf0dd2309f613a5dd74
-          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-document-upgrade-0.1.11.zip c08756fc1fe5bc2c6734b2af500fed329900257d
-          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-storage-upgrade-0.1.12.zip baa0159dd55a81f8f87374d0bafcfee0079edd57
-          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-interface-upgrade-0.1.13.zip 5dcd6bcd633aa1f64032156becb8b73d6e783c75
-          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-paragraph-upgrade-0.1.14.zip 903a084053a7e8955ce4012e312393d2f9d56b5f
-          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-simple-paragraph-0.1.15.zip d82757bfc210d9c433bd99161e61e6022b8b5f20
-          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-handover-docs-0.1.16.zip 1a39e320c9b6f7a50d78c8a66fef8e4bbf8430e8
-          (cd handover-export && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: project-handover-source
-          path: handover-export/
+          node-version: '22'
+      - name: Extract source without Git or dependencies
+        run: |
+          mkdir -p "$RUNNER_TEMP/clean-room" acceptance-evidence
+          git archive --format=zip --prefix=PROJECT/ -o acceptance-evidence/source.zip HEAD
+          unzip -q acceptance-evidence/source.zip -d "$RUNNER_TEMP/clean-room"
+          test ! -e "$RUNNER_TEMP/clean-room/PROJECT/.git"
+          test ! -e "$RUNNER_TEMP/clean-room/PROJECT/app/node_modules"
+          echo "CLEAN_ROOM=$RUNNER_TEMP/clean-room/PROJECT/app" >> "$GITHUB_ENV"
+      - name: Fresh install and build
+        run: |
+          cd "$CLEAN_ROOM"
+          npm ci --no-audit --no-fund
+          npm run build
+          node scripts/offline.mjs
+      - name: Run tests on extracted source
+        run: |
+          cd "$CLEAN_ROOM"
+          npx playwright install chromium
+          npm run test:smoke
+      - name: Collect evidence
+        if: always()
+        run: |
+          for folder in dist playwright-report test-results; do
+            if [ -d "$CLEAN_ROOM/$folder" ]; then cp -a "$CLEAN_ROOM/$folder" acceptance-evidence/; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clean-room-acceptance
+          path: acceptance-evidence/
           retention-days: 7
           if-no-files-found: error
