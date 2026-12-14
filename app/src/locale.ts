@@ -1,5 +1,5 @@
-// Централізований польський словник першого прототипу.
-export const pl = {
+// Два повні словники; мова вибирається до створення UI.
+const polish = {
   title: 'Edytor tekstu', document: 'Treść dokumentu', untitled: 'Nowy dokument',
   name: 'Nazwa dokumentu', new: 'Nowy', open: 'Otwórz', openHint: 'Otwórz plik Word lub TXT', save: 'Zapisz',
   font: 'Czcionka', size: 'Rozmiar', color: 'Kolor tekstu', highlight: 'Tło tekstu',
@@ -39,4 +39,57 @@ export const pl = {
     paperWidth:'Zmień szerokość widoku, bez zmiany dokumentu.', paperDefault:'Przywróć standardową szerokość.', paperFull:'Rozszerz widok na całą dostępną szerokość.'
   },
   clearHighlight: 'Usuń kolor tła tekstu', fontDefault: 'Domyślna', fontSizeDefault: 'Domyślny',
+  language:'Język interfejsu', languageApply:'Zmień język', languageNote:'Zmiana języka zapisze kopię roboczą i uruchomi edytor ponownie. Historia cofania zostanie wyczyszczona. Tekst i formatowanie pozostaną.', languageSaving:'Zapisywanie przed zmianą języka…', languageError:'Nie można bezpiecznie zmienić języka. Sprawdź kopię roboczą i zapisz dokument ręcznie.', prototype:'PROTOTYP', formatting:'Formatowanie', fallbackName:'Dokument', textFormat:'Tekst', coreNames:{system:'System Core',editor:'Editor Core',document:'Document Core',storage:'Storage Core',interface:'Interface Core',management:'Management Core'},
 } as const
+
+type Dictionary<T>={readonly [K in keyof T]:T[K] extends string?string:Dictionary<T[K]>}
+const ukrainian:Dictionary<typeof polish>={
+  title:'Текстовий редактор', document:'Текст документа', untitled:'Новий документ',
+  name:'Назва документа', new:'Новий', open:'Відкрити', openHint:'Відкрити файл Word або TXT', save:'Зберегти',
+  font:'Шрифт', size:'Розмір', color:'Колір тексту', highlight:'Фон тексту',
+  bold:'Жирний', italic:'Курсив', underline:'Підкреслення', undo:'Скасувати', redo:'Повторити',
+  left:'Ліворуч', center:'По центру', right:'Праворуч', justify:'За шириною',
+  bullet:'Маркери', ordered:'Нумерація', alignment:'Вирівнювання',
+  warning:'Тестова версія • Робоча копія в браузері. Зберігайте важливі файли окремо.',
+  unsaved:'Зміни не збережено у файлі.', ready:'Готово до введення.',
+  replace:'Документ має зміни, не збережені у файлі. Збережіть файл або продовжте. Робоча копія, якщо доступна, залишиться в редакторі.',
+  exportWarning:'TXT зберігає лише текст без форматування. Продовжити?',
+  exported:'Файл TXT передано для завантаження. Форматування не збережено.',
+  openError:'Не вдалося відкрити файл.', startupError:'Не вдалося запустити редактор.',
+  tooLarge:'Файл завеликий для тестової версії (TXT 1 МБ, DOCX 5 МБ).',
+  applyColor:'Застосувати', invalidColor:'Введіть коректний колір HEX, наприклад #1855BA.', noColor:'Без кольору', noBackground:'Без фону (типово)', defaultColor:'Типовий колір',
+  contrastHint:'Показано фони, читабельні з поточним кольором тексту.', noMatchingBackground:'Немає відповідних кольорів. Змініть колір тексту або приберіть фон.', lowContrast:'Цей фон надто схожий на колір тексту або сторінки.',
+  workspace:'Робоча область', paperWidth:'Ширина аркуша', paperDefault:'Стандартна', paperFull:'Повна ширина', resizePaper:'Перетягніть, щоб змінити ширину',
+  serifFonts:'Класичні та книжкові', sansFonts:'Прості та читабельні',
+  saveTitle:'Зберегти документ', saveFormat:'Виберіть формат', cancel:'Скасувати', printPDF:'Зберегти як PDF',
+  wordDescription:'Для подальшого редагування, зберігає основне форматування.', pdfDescription:'Готовий файл PDF (шрифт Roboto).', txtDescription:'Лише текст, без кольорів та форматування.',
+  savedFile:'Файл збережено.', downloadedFile:'Файл передано для завантаження. Перевірте папку завантажень.', saveError:'Не вдалося зберегти файл. Спробуйте ще раз.', pdfInstructions:'У вікні друку виберіть «Зберегти як PDF».',
+  downloadReady:'Завантажити файл', pickerUnavailable:'У цьому вікні неможливо вибрати папку. Файл готовий. Натисніть «Завантажити файл». Якщо завантаження заблоковано, відкрийте HTML у Chrome або Edge.', downloadCheck:'Перевірте завантажені файли. Якщо нічого не завантажено, відкрийте редактор поза переглядом.', saveCanceled:'Вибір папки скасовано. Можна спробувати ще раз.',
+  replaceTitle:'Зберегти зміни?', discard:'Не зберігати файл', draftPending:'Збереження робочої копії…', draftSaved:'Робочу копію збережено на цьому пристрої.', draftError:'Не вдалося зберегти робочу копію. Збережіть файл вручну.', recovered:'Робочу копію відновлено.', fullSaveRequired:'Збережіть документ Word або виберіть «Не зберігати». PDF і TXT — копії.', importLimited:'Деякі елементи форматування Word можуть відрізнятися. Відкрити документ?', unsupportedWord:'Документ містить непідтримувані елементи (наприклад таблиці або зображення). Оригінал не змінено.',
+  loading:'Відкриття редактора…', recoveryButton:'Робочі копії', recoveryTitle:'Робочі копії', recoveryHint:'Документи, збережені в редакторі на цьому пристрої. Не замінюють окремі файли.', noDrafts:'Немає робочих копій.', close:'Закрити', recoveryWarning:'Проблема з відновленням або доступом до копії. Збережіть файл вручну; не видаляйте дані браузера.', fileDirty:'Файл: незбережені зміни', fileClean:'Файл: немає нових змін', changedDuringSwitch:'Документ змінився під час збереження. Спробуйте ще раз.',
+  customSize:'Власний…', customSizeTitle:'Власний розмір шрифту', sizePt:'Розмір (пт)', customSizeHint:'Введіть від 6 до 96 пт, наприклад 13 або 13,5.', customSizeError:'Вкажіть розмір від 6 до 96 пт із кроком 0,5 пт.',
+  paragraphTitle:'Абзац', clearFormatting:'Очистити формат', paragraphHint:'Налаштуйте вигляд абзацу.', paragraphMixed:'Різні', paragraphReset:'Типові', paragraphListHint:'У списках відступи залежать від рівня списку. Можна змінити інтервали.', paragraphError:'Міжрядковий інтервал: від 1 до 3. Відступи й інтервали: від 0 до 72 пт.', paragraphLabels:{lineHeight:'Міжрядковий інтервал (напр. 1,5)',indentLeft:'Відступ ліворуч (пт)',indentRight:'Відступ праворуч (пт)',indentFirst:'Перший рядок (пт)',spaceBefore:'Інтервал перед (пт)',spaceAfter:'Інтервал після (пт)'},
+  paraNone:'Немає', paraSmall:'Малий', paraNormal:'Середній', paraLarge:'Великий', paraCustom:'Власний…', paraAdvanced:'Більше налаштувань', paraAdvancedHint:'Точні значення. Змінюйте лише потрібні поля (пт = пункт).', paraSimpleLabels:{lineHeight:'Міжрядковий інтервал',spaceAfter:'Інтервал між абзацами',indentFirst:'Відступ першого рядка'},
+  words:'Слова', characters:'Символи', countHint:'Кількість слів і символів із пробілами та межами абзаців',
+  findTitle:'Пошук', findText:'Шуканий текст', findCase:'Враховувати регістр', findPrev:'Попередній', findNext:'Наступний', findNone:'Немає збігів', findHint:'Введіть текст для пошуку.', findLimit:'Звузьте пошук, щоб замінити всі збіги.', replaceText:'Замінити', replaceWith:'Замінити на', replaceAll:'Замінити всі', replaceConfirm:'Замінити всі збіги:',
+  pageTitle:'Сторінка і друк', pageSize:'Формат сторінки', pageMargins:'Поля (мм)', pageEdge:{top:'Верхнє',right:'Праве',bottom:'Нижнє',left:'Ліве'}, pageHint:'Налаштування застосовуються до Word, PDF і друку. Вигляд редагування не змінюється.', pageError:'Поля: від 5 до 40 мм, із точністю 0,1 мм.', pagePreview:'Перегляд PDF', pagePrint:'Друкувати', pagePreviewWait:'Створення перегляду…', pagePreviewError:'Не вдалося створити перегляд.', pagePreviewNote:'Перегляд PDF (Roboto). Якщо сторінки не видно, відкрийте PDF. Друк із браузера може відрізнятися шрифтом і розбиттям сторінок.', pageOpenPDF:'Відкрити PDF', pagePrintOpened:'Відкрито вікно друку. Перевірте налаштування принтера.', pagePrintError:'Не вдалося відкрити друк. Скористайтеся PDF.',
+  systemTitle:'Системні налаштування', systemNote:'Локальні дані, без надсилання документів. Діагностика лише за запитом.', systemModules:'Модулі', systemPerformance:'Продуктивність і пам’ять', systemJournal:'Журнал подій', systemJournalNote:'Останні 32 записи цієї сесії. Без назв файлів, текстів і вмісту помилок.', systemNoEvents:'Зареєстрованих подій немає.', systemClear:'Очистити журнал', systemRefresh:'Оновити', systemRun:'Перевірити', systemChecking:'Перевірка…', systemCheckFailed:'Перевірка виявила проблему.', systemCheckOK:'Перевірка моделі й читання бази успішна. Це не тест запису чи принтера.', systemReady:'Готово', systemWarning:'Увага — перевірте стан копії та журнал.', systemUnavailable:'Недоступно', systemReadOnly:'Лише читання / запис заблоковано', systemNotMeasured:'Немає виміру', systemUnsupported:'Читання недоступне в цьому браузері', systemNotImplemented:'Ще не реалізовано', systemIdle:'За запитом', systemStart:'Запуск', systemSave:'Останній запис копії', systemHeap:'JS-пам’ять (оцінка)', systemJournalStatus:'Аварійний журнал', systemCodes:{startup:'Помилка запуску',recovery:'Попередження відновлення',storage:'Помилка запису копії',document:'Помилка відкриття документа',file:'Помилка збереження файла',preview:'Помилка перегляду PDF',print:'Помилка друку',runtime:'Помилка виконання',promise:'Необроблене відхилення',diagnostics:'Проблема системної перевірки'},
+  helpTitle:'Довідка — інструменти', toolHints:{
+    findOpen:'Знайдіть або замініть текст.', pageOpen:'Налаштуйте формат і поля, відкрийте PDF або друк.',
+    name:'Змініть назву документа.', new:'Створіть новий документ.', open:'Відкрийте Word (.docx) або текст (.txt).', save:'Виберіть формат і збережіть файл.', recoveryOpen:'Відкрийте робочі копії, збережені у браузері.',
+    font:'Виберіть шрифт для виділення або подальшого введення.', size:'Виберіть розмір або введіть власний у пунктах.', bold:'Увімкніть або вимкніть жирний шрифт.', italic:'Увімкніть або вимкніть курсив.', underline:'Увімкніть або вимкніть підкреслення.',
+    color:'Змініть колір літер.', highlight:'Змініть фон за текстом.', clearHighlight:'Приберіть фон тексту.', align:'Налаштуйте вирівнювання абзацу.', bullet:'Створіть маркований список.', ordered:'Створіть нумерований список.', undo:'Скасуйте останню зміну.', redo:'Повторіть скасовану зміну.',
+    paragraphOpen:'Налаштуйте міжрядковий інтервал, відступи та інтервали абзаців.', clearFormatting:'Очистьте форматування виділення та абзаців, зберігши текст і списки.',
+    paperWidth:'Змініть ширину перегляду без зміни документа.', paperDefault:'Відновіть стандартну ширину.', paperFull:'Розширте перегляд на всю доступну ширину.'
+  },
+  clearHighlight:'Прибрати фон тексту', fontDefault:'Типовий', fontSizeDefault:'Типовий',
+  language:'Мова інтерфейсу', languageApply:'Змінити мову', languageNote:'Зміна мови збереже робочу копію та перезапустить редактор. Історію скасування буде очищено. Текст і форматування залишаться.', languageSaving:'Збереження перед зміною мови…', languageError:'Не вдалося безпечно змінити мову. Перевірте робочу копію та збережіть документ вручну.', prototype:'ПРОТОТИП', formatting:'Форматування', fallbackName:'Документ', textFormat:'Текст', coreNames:{system:'Системне ядро',editor:'Ядро редактора',document:'Ядро документів',storage:'Ядро сховища',interface:'Ядро інтерфейсу',management:'Ядро управління'}
+}
+export type Language='pl'|'uk'
+const languageKey='project-editor.language.v1'
+function readLanguage():Language{try{return localStorage.getItem(languageKey)==='uk'?'uk':'pl'}catch{return 'pl'}}
+export const language=readLanguage()
+export const locale=language==='uk'?'uk-UA':'pl-PL'
+// Історична назва pl залишається сумісною з усіма модулями. Тип вимагає повний словник.
+export const pl:Dictionary<typeof polish>=language==='uk'?ukrainian:polish
+export function saveLanguage(next:Language){try{localStorage.setItem(languageKey,next);return localStorage.getItem(languageKey)===next}catch{return false}}

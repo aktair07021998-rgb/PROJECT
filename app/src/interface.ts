@@ -3,7 +3,7 @@ import { pageMarkup } from './save'
 import { version as appVersion } from '../package.json'
 import type { Editor } from '@tiptap/core'
 import { chooseStyle, chooseToggle, clearTyping, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
-import { pl } from './locale'
+import { pl, language, type Language } from './locale'
 import { bindParagraph, paragraphMarkup } from './paragraph-ui'
 import { clearParagraphAndMarks } from './paragraph'
 import { sizeOptions, sizeMarkup, bindSize, renderSize } from './font-size'
@@ -17,14 +17,14 @@ export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><div class="version-tools"><span class="version">${appVersion} • PROTOTYP</span><button id="systemOpen" type="button" aria-label="${pl.systemTitle}" title="${pl.systemTitle}">⚙</button></div></div>
+      <div class="top"><strong>${pl.title}</strong><div class="version-tools"><span class="version">${appVersion} • ${pl.prototype}</span><button id="systemOpen" type="button" aria-label="${pl.systemTitle}" title="${pl.systemTitle}">⚙</button></div></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button" title="${pl.openHint}">${pl.open}</button>
         <button id="save" type="button" class="primary">${pl.save}</button><button id="findOpen" type="button" title="${pl.findTitle}">${pl.findTitle}</button><button id="pageOpen" type="button">${pl.pageTitle}</button><button id="recoveryOpen" type="button" title="${pl.recoveryTitle}">${pl.recoveryButton}</button>
         <input id="file" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
       </div>
-      <div class="row toolbar" aria-label="Formatowanie">
+      <div class="row toolbar" aria-label="${pl.formatting}">
         <label>${pl.font}<select id="font">${fontOptions()}</select></label>
         <label>${pl.size}<select id="size">${sizeOptions()}</select></label>
         <button id="bold" type="button" title="${pl.bold}" aria-label="${pl.bold}" aria-pressed="false"><b>B</b></button>
@@ -207,11 +207,22 @@ function bindFind(current:()=>Editor){
 
 export type SystemView={summary:string;modules:readonly [string,string][];metrics:readonly [string,string][];events:readonly string[]}
 function systemMarkup(){
- return `<dialog id="systemDialog" aria-labelledby="systemTitle"><h2 id="systemTitle">${pl.systemTitle}</h2><p class="paragraph-note">${pl.systemNote}</p><p id="systemSummary" role="status"></p><h3>${pl.systemModules}</h3><dl id="systemModules"></dl><h3>${pl.systemPerformance}</h3><dl id="systemMetrics"></dl><details><summary>${pl.systemJournal}</summary><p class="paragraph-note">${pl.systemJournalNote}</p><ol id="systemEvents"></ol><button id="systemClear" type="button">${pl.systemClear}</button></details><p id="systemCheck" role="status"></p><div class="save-actions system-actions"><button type="button" id="systemRefresh">${pl.systemRefresh}</button><button type="button" id="systemRun">${pl.systemRun}</button><button type="button" id="systemClose">${pl.close}</button></div></dialog>`
+ return `<dialog id="systemDialog" aria-labelledby="systemTitle"><h2 id="systemTitle">${pl.systemTitle}</h2><label class="save-field">${pl.language}<select id="languageSelect"><option value="pl"${language==='pl'?' selected':''}>Polski (PL)</option><option value="uk"${language==='uk'?' selected':''}>Українська (UA)</option></select></label><p class="paragraph-note">${pl.languageNote}</p><button id="languageApply" type="button" disabled>${pl.languageApply}</button><p id="languageStatus" role="status"></p><p class="paragraph-note">${pl.systemNote}</p><p id="systemSummary" role="status"></p><h3>${pl.systemModules}</h3><dl id="systemModules"></dl><h3>${pl.systemPerformance}</h3><dl id="systemMetrics"></dl><details><summary>${pl.systemJournal}</summary><p class="paragraph-note">${pl.systemJournalNote}</p><ol id="systemEvents"></ol><button id="systemClear" type="button">${pl.systemClear}</button></details><p id="systemCheck" role="status"></p><div class="save-actions system-actions"><button type="button" id="systemRefresh">${pl.systemRefresh}</button><button type="button" id="systemRun">${pl.systemRun}</button><button type="button" id="systemClose">${pl.close}</button></div></dialog>`
 }
-export function bindSystemCenter(read:()=>SystemView,check:()=>Promise<string>,clear:()=>void){
+export function bindSystemCenter(read:()=>SystemView,check:()=>Promise<string>,clear:()=>void,changeLanguage:(next:Language)=>Promise<boolean>){
  const d=element<HTMLDialogElement>('systemDialog'),run=element<HTMLButtonElement>('systemRun'),status=element('systemCheck')
- let generation=0
+ let generation=0,changing=false
+ const select=element<HTMLSelectElement>('languageSelect'),apply=element<HTMLButtonElement>('languageApply'),languageStatus=element('languageStatus')
+ const syncLanguage=()=>{apply.disabled=changing||select.value===language;select.disabled=changing;run.disabled=changing;for(const id of ['systemClose','systemRefresh','systemClear'])element<HTMLButtonElement>(id).disabled=changing}
+ select.onchange=()=>{languageStatus.textContent='';syncLanguage()}
+ d.addEventListener('cancel',e=>{if(changing)e.preventDefault()})
+ apply.onclick=async()=>{
+  const next=select.value
+  if(changing||next===language||(next!=='pl'&&next!=='uk'))return
+  changing=true;syncLanguage();languageStatus.textContent=pl.languageSaving
+  try{if(await changeLanguage(next))return}catch{}
+  changing=false;syncLanguage();languageStatus.textContent=pl.languageError
+ }
  function rows(id:string,values:readonly [string,string][]){
   const list=element(id),fragment=document.createDocumentFragment()
   for(const [name,value] of values){const term=document.createElement('dt'),desc=document.createElement('dd');term.textContent=name;desc.textContent=value;fragment.append(term,desc)}
@@ -226,7 +237,7 @@ export function bindSystemCenter(read:()=>SystemView,check:()=>Promise<string>,c
   for(const event of view.events.length?view.events:[pl.systemNoEvents]){const li=document.createElement('li');li.textContent=event;fragment.append(li)}
   list.replaceChildren(fragment)
  }
- element('systemOpen').onclick=()=>{generation++;run.disabled=false;status.textContent='';d.showModal();render()}
+ element('systemOpen').onclick=()=>{generation++;select.value=language;languageStatus.textContent='';syncLanguage();status.textContent='';d.showModal();render()}
  element('systemRefresh').onclick=render
  element('systemClear').onclick=()=>{clear();render()}
  element('systemClose').onclick=()=>d.close()
@@ -236,6 +247,6 @@ export function bindSystemCenter(read:()=>SystemView,check:()=>Promise<string>,c
   const ticket=++generation;run.disabled=true;status.textContent=pl.systemChecking
   try{const result=await check();if(d.open&&ticket===generation){status.textContent=result;render()}}
   catch{if(d.open&&ticket===generation){status.textContent=pl.systemCheckFailed;render()}}
-  finally{if(ticket===generation)run.disabled=false}
+  finally{if(ticket===generation)run.disabled=changing}
  }
 }

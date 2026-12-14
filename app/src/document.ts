@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
+import { pl } from './locale'
 
 // TXT містить тільки текст; форматований документ експортується окремо.
 export function plainDocument(text: string): JSONContent {
@@ -9,7 +10,7 @@ export function plainDocument(text: string): JSONContent {
 }
 
 export function safeName(title: string, extension: string) {
-  const name = title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/\.(txt|docx|pdf)$/i, '').slice(0, 100).replace(/[. ]+$/, '') || 'Dokument'
+  const name = title.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/\.(txt|docx|pdf)$/i, '').slice(0, 100).replace(/[. ]+$/, '') || pl.fallbackName
   return name + '.' + extension
 }
 

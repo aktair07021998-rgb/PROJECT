@@ -7,9 +7,10 @@ import { type Snapshot } from './revision'
 import { DraftStore } from './storage'
 import { DocumentSession } from './lifecycle'
 import { mount, element, bindFormatting, renderFormatting, renderCount, bindSystemCenter, type SystemView } from './interface'
-import { pl } from './locale'
+import { pl, language, locale, saveLanguage } from './locale'
 
 export async function start(){
+  document.documentElement.lang=language;document.title=pl.title
   const started=performance.now(),health=new SystemHealth()
   // Тільки коди подій; не зберігаємо повідомлення винятків, URL, стек або документ.
   window.addEventListener('error',()=>health.record('runtime'))
@@ -24,6 +25,7 @@ export async function start(){
     const name=element<HTMLInputElement>('name'),status=element('status'),file=element<HTMLInputElement>('file'),draft=element('draftStatus')
     const replaceDialog=element<HTMLDialogElement>('replaceDialog'),recoveryDialog=element<HTMLDialogElement>('recoveryDialog')
     let active:Editor,timer:number|undefined,localSaved=false,sequence=0,switching=false
+    let languageReload=false
     let pending:(()=>void)|undefined,afterSave:(()=>void)|undefined
     const snapshot=()=>session.snapshot(name.value,active)
     const fileState=element('fileState')
@@ -110,7 +112,7 @@ export async function start(){
         for(const s of entries){
           const button=document.createElement('button');button.type='button';button.className='recovery-item'
           const title=document.createElement('strong');title.textContent=s.title||pl.untitled
-          const date=document.createElement('small');date.textContent=new Date(s.updatedAt).toLocaleString('pl-PL')
+          const date=document.createElement('small');date.textContent=new Date(s.updatedAt).toLocaleString(locale)
           button.append(title,date);button.disabled=s.id===session.revision.id
           button.onclick=()=>{recoveryDialog.close();requestReplace(()=>void replace(s.content,s.title,s))}
           list.append(button)
@@ -132,12 +134,21 @@ export async function start(){
         catch{health.record('diagnostics');return pl.systemCheckFailed}
       })().finally(()=>{checking=undefined})
       return checking
-    },()=>health.clear())
+    },()=>health.clear(),async next=>{
+      // Не перезапускаємо редактор до підтвердження запису поточної ревізії.
+      if(switching||checking)return false
+      const before=session.generation
+      if(!await flush()||session.generation!==before||!await store.probe()||session.generation!==before)return false
+      if(!saveLanguage(next))return false
+      languageReload=true
+      try{location.reload();return true}catch{languageReload=false;saveLanguage(language);return false}
+    })
     health.startup=performance.now()-started
-    function emergency(){if(timer!==undefined||!localSaved)try{store.stage(snapshot())}catch{}}
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){emergency();if(timer!==undefined)void flush()}})
+    function emergency(){if(languageReload)return;if(timer!==undefined||!localSaved)try{store.stage(snapshot())}catch{}}
+    document.addEventListener('visibilitychange',()=>{if(!languageReload&&document.visibilityState==='hidden'){emergency();if(timer!==undefined)void flush()}})
     window.addEventListener('pagehide',emergency)
     window.addEventListener('beforeunload',event=>{
+      if(languageReload)return
       emergency()
       if(session.dirty){event.preventDefault();event.returnValue=''}
     })
@@ -161,8 +172,8 @@ class SystemHealth{
   const bytes=(performance as Performance&{memory?:{usedJSHeapSize:number}}).memory?.usedJSHeapSize
   const ms=(n?:number)=>n===undefined?pl.systemNotMeasured:Math.round(n)+' ms'
   return {summary:ready&&!this.events.length&&s.journal?pl.systemReady:pl.systemWarning,
-   modules:[['System Core',pl.systemReady],['Editor Core',editor.isDestroyed?pl.systemUnavailable:pl.systemReady],['Document Core',pl.systemIdle],['Storage Core',!available||!s.database?pl.systemUnavailable:s.writable?pl.systemReady:pl.systemReadOnly],[pl.systemJournalStatus,s.journal?pl.systemReady:pl.systemUnavailable],['Interface Core',pl.systemReady],['Management Core',pl.systemNotImplemented]],
+   modules:[[pl.coreNames.system,pl.systemReady],[pl.coreNames.editor,editor.isDestroyed?pl.systemUnavailable:pl.systemReady],[pl.coreNames.document,pl.systemIdle],[pl.coreNames.storage,!available||!s.database?pl.systemUnavailable:s.writable?pl.systemReady:pl.systemReadOnly],[pl.systemJournalStatus,s.journal?pl.systemReady:pl.systemUnavailable],[pl.coreNames.interface,pl.systemReady],[pl.coreNames.management,pl.systemNotImplemented]],
    metrics:[[pl.systemStart,ms(this.startup)],[pl.systemSave,ms(this.lastSave)],[pl.systemHeap,typeof bytes==='number'&&Number.isFinite(bytes)?(bytes/1048576).toFixed(2)+' MiB':pl.systemUnsupported]],
-   events:this.events.slice().reverse().map(e=>new Date(e.at).toLocaleTimeString('pl-PL')+' · '+pl.systemCodes[e.code]+(e.count>1?' ×'+e.count:''))}
+   events:this.events.slice().reverse().map(e=>new Date(e.at).toLocaleTimeString(locale)+' · '+pl.systemCodes[e.code]+(e.count>1?' ×'+e.count:''))}
  }
 }

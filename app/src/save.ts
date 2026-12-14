@@ -15,7 +15,7 @@ export function saveMarkup() {
     <fieldset><legend>${pl.saveFormat}</legend>
       <label class="format-choice"><input type="radio" name="saveFormat" value="docx" checked><span><strong>Word (.docx)</strong><small>${pl.wordDescription}</small></span></label>
       <label class="format-choice"><input type="radio" name="saveFormat" value="pdf"><span><strong>PDF (.pdf)</strong><small>${pl.pdfDescription}</small></span></label>
-      <label class="format-choice"><input type="radio" name="saveFormat" value="txt"><span><strong>Tekst (.txt)</strong><small>${pl.txtDescription}</small></span></label>
+      <label class="format-choice"><input type="radio" name="saveFormat" value="txt"><span><strong>${pl.textFormat} (.txt)</strong><small>${pl.txtDescription}</small></span></label>
     </fieldset>
     <div id="saveFallback" hidden><p id="saveNotice" role="status"></p><a id="saveDownload" class="save-download" hidden>${pl.downloadReady}</a></div>
     <div class="save-actions"><button type="button" id="saveCancel">${pl.cancel}</button><button type="submit" class="primary" id="saveConfirm">${pl.save}</button></div>
@@ -62,7 +62,7 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
   button.onclick = () => {
     if (busy) return
     resetFallback()
-    name.value = title().trim() || 'Dokument'
+    name.value = title().trim() || pl.fallbackName
     dialog.showModal()
   }
   cancel.onclick = () => { if (!busy) dialog.close() }

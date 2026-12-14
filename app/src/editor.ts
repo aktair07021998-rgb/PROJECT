@@ -6,7 +6,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { TextStyleKit } from '@tiptap/extension-text-style'
 import TextAlign from '@tiptap/extension-text-align'
 import { PersistentTyping } from './typing'
-import { pl } from './locale'
+import { pl, language } from './locale'
 import { ParagraphFormatting } from './paragraph'
 
 // Один редакторний стан; таблиці та зображення не підключаються.
@@ -22,7 +22,7 @@ export function createEditor(element: HTMLElement, onChange: () => void, onState
       TextAlign.configure({ types: ['paragraph'] }),
     ],
     content: initialContent,
-    editorProps: { attributes: { role: 'textbox', 'aria-label': pl.document, 'aria-multiline': 'true', spellcheck: 'true', lang: 'pl' } },
+    editorProps: { attributes: { role: 'textbox', 'aria-label': pl.document, 'aria-multiline': 'true', spellcheck: 'true', lang: language } },
     onUpdate: onChange,
     onTransaction: onState,
   })
