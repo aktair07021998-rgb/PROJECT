@@ -1,0 +1,38 @@
+name: Export project handover snapshot
+on:
+  push:
+    branches: ['export/transfer-0.1.16-20261214']
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '1a39e320c9b6f7a50d78c8a66fef8e4bbf8430e8'
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Export pinned source and reference snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p handover-export/references
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/current-source.zip 1a39e320c9b6f7a50d78c8a66fef8e4bbf8430e8
+          git ls-tree -r 1a39e320c9b6f7a50d78c8a66fef8e4bbf8430e8 > handover-export/current-tree.txt
+          git log --format='%H %aI %s' 1a39e320c9b6f7a50d78c8a66fef8e4bbf8430e8 > handover-export/current-history.txt
+          printf '%s\n' '1a39e320c9b6f7a50d78c8a66fef8e4bbf8430e8' > handover-export/source-commit.txt
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/main.zip 48b8cb5048e4727e17ba1cf0dd2309f613a5dd74
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-document-upgrade-0.1.11.zip c08756fc1fe5bc2c6734b2af500fed329900257d
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-storage-upgrade-0.1.12.zip baa0159dd55a81f8f87374d0bafcfee0079edd57
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-interface-upgrade-0.1.13.zip 5dcd6bcd633aa1f64032156becb8b73d6e783c75
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-paragraph-upgrade-0.1.14.zip 903a084053a7e8955ce4012e312393d2f9d56b5f
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-simple-paragraph-0.1.15.zip d82757bfc210d9c433bd99161e61e6022b8b5f20
+          (cd handover-export && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project-handover-source
+          path: handover-export/
+          retention-days: 7
+          if-no-files-found: error
