@@ -18,10 +18,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
-      - name: Capture resolved dependency lock
-        run: node -e "console.log('PROJECT_LOCK='+JSON.stringify(require('./package-lock.json')))"
+        run: npm ci --no-audit --no-fund
       - name: Build and type check
         run: npm run build
       - name: Package offline HTML

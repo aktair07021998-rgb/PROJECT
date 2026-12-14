@@ -23,7 +23,7 @@ export function parseSnapshot(raw: unknown): Snapshot {
   return {schemaVersion:2,id:s.id,revision:Number(s.revision),savedRevision:Number(s.savedRevision),title:s.title,content,createdAt:s.schemaVersion===2?Number(s.createdAt):now,updatedAt:s.schemaVersion===2?Number(s.updatedAt):now}
 }
 export class Revision {
-  id=uniqueId()
+  id:string=uniqueId()
   revision=0
   savedRevision=0
   createdAt=Date.now()

@@ -94,7 +94,9 @@ export class DraftStore{
     // Один потік запису; старе підтвердження не може перезаписати новішу ревізію.
     const action=async()=>{
       if(!this.writable)throw new Error('Storage conflict')
-      const staged=this.stage(s)
+      // Не замінюємо свіжіший аварійний знімок старим записом із черги.
+      const newerPending=this.pending && this.pending.snapshot.id===s.id && this.pending.snapshot.revision>s.revision
+      const staged=!newerPending && this.stage(s)
       const j=staged?this.pending!:{base:this.token,token:uniqueId(),snapshot:s}
       await this.commit(j)
       // Не видаляємо новіший аварійний знімок, записаний під час транзакції.
