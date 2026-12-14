@@ -1,50 +1,75 @@
-name: Clean room handover acceptance
+name: Export verified R3 source and Git history
 on:
   push:
     branches: ['export/transfer-0.1.16-20261214']
 permissions:
   contents: read
 jobs:
-  clean-room:
+  export:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '8d5b76763c9e6f0c9cc6b921b91a4a01b318acbf'
+          ref: 'a0bef06789696a6cb6463de8632da5b61ac4ab8b'
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Extract source without Git or dependencies
+      - name: Verify transfer checker
+        run: python3 tools/verify_transfer.py --self-test
+      - name: Export pinned source
         run: |
-          mkdir -p "$RUNNER_TEMP/clean-room" acceptance-evidence
-          git archive --format=zip --prefix=PROJECT/ -o acceptance-evidence/source.zip HEAD
-          unzip -q acceptance-evidence/source.zip -d "$RUNNER_TEMP/clean-room"
-          test ! -e "$RUNNER_TEMP/clean-room/PROJECT/.git"
-          test ! -e "$RUNNER_TEMP/clean-room/PROJECT/app/node_modules"
-          echo "CLEAN_ROOM=$RUNNER_TEMP/clean-room/PROJECT/app" >> "$GITHUB_ENV"
-      - name: Fresh install and build
+          set -euo pipefail
+          mkdir -p handover-export/references
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/current-source.zip a0bef06789696a6cb6463de8632da5b61ac4ab8b
+          git ls-tree -r a0bef06789696a6cb6463de8632da5b61ac4ab8b > handover-export/current-tree.txt
+          git log --format='%H %aI %s' a0bef06789696a6cb6463de8632da5b61ac4ab8b > handover-export/current-history.txt
+          printf '%s\n' 'a0bef06789696a6cb6463de8632da5b61ac4ab8b' > handover-export/source-commit.txt
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/main.zip 48b8cb5048e4727e17ba1cf0dd2309f613a5dd74
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-document-upgrade-0.1.11.zip c08756fc1fe5bc2c6734b2af500fed329900257d
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-storage-upgrade-0.1.12.zip baa0159dd55a81f8f87374d0bafcfee0079edd57
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-interface-upgrade-0.1.13.zip 5dcd6bcd633aa1f64032156becb8b73d6e783c75
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-paragraph-upgrade-0.1.14.zip 903a084053a7e8955ce4012e312393d2f9d56b5f
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-simple-paragraph-0.1.15.zip d82757bfc210d9c433bd99161e61e6022b8b5f20
+          git archive --format=zip --prefix=PROJECT/ -o handover-export/references/pre-handover-docs-0.1.16.zip 1a39e320c9b6f7a50d78c8a66fef8e4bbf8430e8
+      - name: Scan and bundle selected development history
+        shell: bash
         run: |
-          cd "$CLEAN_ROOM"
-          npm ci --no-audit --no-fund
-          npm run build
-          node scripts/offline.mjs
-      - name: Run tests on extracted source
-        run: |
-          cd "$CLEAN_ROOM"
-          npx playwright install chromium
-          npm run test:smoke
-      - name: Collect evidence
-        if: always()
-        run: |
-          for folder in dist playwright-report test-results; do
-            if [ -d "$CLEAN_ROOM/$folder" ]; then cp -a "$CLEAN_ROOM/$folder" acceptance-evidence/; fi
-          done
+          set -euo pipefail
+          git update-ref refs/heads/main 48b8cb5048e4727e17ba1cf0dd2309f613a5dd74
+          git update-ref refs/heads/backup/pre-document-upgrade-0.1.11 c08756fc1fe5bc2c6734b2af500fed329900257d
+          git update-ref refs/heads/backup/pre-storage-upgrade-0.1.12 baa0159dd55a81f8f87374d0bafcfee0079edd57
+          git update-ref refs/heads/backup/pre-interface-upgrade-0.1.13 5dcd6bcd633aa1f64032156becb8b73d6e783c75
+          git update-ref refs/heads/backup/pre-paragraph-upgrade-0.1.14 903a084053a7e8955ce4012e312393d2f9d56b5f
+          git update-ref refs/heads/backup/pre-simple-paragraph-0.1.15 d82757bfc210d9c433bd99161e61e6022b8b5f20
+          git update-ref refs/heads/backup/pre-handover-docs-0.1.16 1a39e320c9b6f7a50d78c8a66fef8e4bbf8430e8
+          git update-ref refs/heads/dev/editor-prototype a0bef06789696a6cb6463de8632da5b61ac4ab8b
+          refs=(refs/heads/main refs/heads/backup/pre-document-upgrade-0.1.11 refs/heads/backup/pre-storage-upgrade-0.1.12 refs/heads/backup/pre-interface-upgrade-0.1.13 refs/heads/backup/pre-paragraph-upgrade-0.1.14 refs/heads/backup/pre-simple-paragraph-0.1.15 refs/heads/backup/pre-handover-docs-0.1.16 refs/heads/dev/editor-prototype)
+          mapfile -t tags < <(git for-each-ref --format='%(refname)' refs/tags)
+          refs+=("${tags[@]}")
+          git rev-list "${refs[@]}" > "$RUNNER_TEMP/history-commits"
+          suspicious=0
+          while read -r sha; do
+            if git grep -I -q -E 'gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[A-Z0-9]{16}|-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|sk_live_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,}' "$sha" --; then suspicious=1; break; else rc=$?; test "$rc" = 1 || exit "$rc"; fi
+          done < "$RUNNER_TEMP/history-commits"
+          git rev-list --objects "${refs[@]}" > "$RUNNER_TEMP/history-objects"
+          if grep -qiE ' (.*\/)?(\.env(\.[^/]+)?|id_rsa|id_ed25519|credentials\.json|[^/]+\.pem|[^/]+\.p12)$' "$RUNNER_TEMP/history-objects"; then suspicious=1; fi
+          if [ "$suspicious" = 1 ]; then
+            echo 'BUNDLE_BLOCKED: preliminary historical secret/path screening flagged content. No history bundle exported.' > handover-export/history-verification.txt
+          else
+            git bundle create handover-export/PROJECT-history.bundle "${refs[@]}"
+            git bundle verify handover-export/PROJECT-history.bundle > handover-export/history-verification.txt 2>&1
+            git clone --mirror handover-export/PROJECT-history.bundle "$RUNNER_TEMP/bundle-check.git"
+            git -C "$RUNNER_TEMP/bundle-check.git" fsck --full --no-reflogs >> handover-export/history-verification.txt 2>&1
+            git bundle list-heads handover-export/PROJECT-history.bundle | sort > handover-export/history-refs.txt
+            git -C "$RUNNER_TEMP/bundle-check.git" for-each-ref --format='%(objectname) %(refname)' refs/heads refs/tags | sort > "$RUNNER_TEMP/restored-refs.txt"
+            diff -u handover-export/history-refs.txt "$RUNNER_TEMP/restored-refs.txt"
+            printf '\nBUNDLE_OK: verified, cloned, fsck and refs matched. Preliminary secret screening passed; not a full security audit. Excludes operational export branch.\nCommits: ' >> handover-export/history-verification.txt
+            wc -l < "$RUNNER_TEMP/history-commits" >> handover-export/history-verification.txt
+          fi
+          (cd handover-export && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: clean-room-acceptance
-          path: acceptance-evidence/
+          name: project-handover-r3
+          path: handover-export/
           retention-days: 7
           if-no-files-found: error
