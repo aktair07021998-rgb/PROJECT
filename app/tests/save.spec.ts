@@ -1,3 +1,4 @@
+import {zipSync,strToU8} from 'fflate'
 import {test, expect} from '@playwright/test'
 import {readFile} from 'node:fs/promises'
 import {execFileSync} from 'node:child_process'
@@ -85,4 +86,102 @@ test('Скасування системного діалогу не оголош
   await expect(page.locator('#saveNotice')).toContainText('Anulowano')
   await expect(page.locator('#saveDownload')).toBeHidden()
   await expect(page.locator('#status')).not.toHaveText('Plik zapisany.')
+})
+
+
+// Наскрізний файловий цикл.
+test('DOCX round-trip: текст і основні стилі',async({page})=>{
+ await page.goto('/')
+ await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}))
+ const editor=page.locator('.tiptap')
+ await editor.fill('Zażółć gęślą jaźń.')
+ await editor.press('Control+a')
+ await page.locator('#bold').click()
+ await page.locator('#font').selectOption('Georgia')
+ await page.locator('#size').selectOption('18')
+ await page.locator('#align').selectOption('center')
+ await page.locator('#save').click()
+ await page.locator('#saveConfirm').click()
+ const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#saveDownload').click()])
+ const buffer=await readFile((await d.path())!)
+ await page.locator('#saveCancel').click()
+ await page.locator('#file').setInputFiles({name:'proba.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer})
+ await page.locator('#replaceDiscard').click()
+ await expect(editor).toHaveText('Zażółć gęślą jaźń.')
+ await expect(editor.locator('strong')).toBeVisible()
+ await expect(editor.locator('span')).toHaveCSS('font-size','24px')
+ await expect(editor.locator('p')).toHaveCSS('text-align','center')
+})
+test('Автозапис і відновлення після reload',async({page})=>{
+ await page.goto('/')
+ await page.locator('#name').fill('Modlitwa')
+ await page.locator('.tiptap').fill('Tekst roboczy')
+ await page.locator('.tiptap').press('Control+a')
+ await page.locator('#bold').click()
+ await expect(page.locator('#draftStatus')).toContainText('Kopia robocza zapisana')
+ page.on('dialog',d=>d.accept())
+ await page.reload()
+ await expect(page.locator('#name')).toHaveValue('Modlitwa')
+ await expect(page.locator('.tiptap strong')).toHaveText('Tekst roboczy')
+ await expect(page.locator('#status')).toContainText('Odzyskano')
+})
+test('Зберегти перед новим: тільки підтверджений DOCX дозволяє заміну',async({page})=>{
+ await page.goto('/')
+ await page.evaluate(()=>{(window as any).showSaveFilePicker=async()=>({createWritable:async()=>({write:async()=>{},close:async()=>{},abort:async()=>{}})})})
+ await page.locator('.tiptap').fill('Stary')
+ await page.locator('#new').click()
+ await page.locator('#replaceSave').click()
+ await page.locator('#saveConfirm').click()
+ await expect(page.locator('.tiptap')).toHaveText('')
+ await expect(page.locator('#replaceDialog')).toBeHidden()
+})
+test('Пошкоджений DOCX залишає активний текст',async({page})=>{
+ await page.goto('/')
+ await page.locator('.tiptap').fill('Nie usuwać')
+ await page.locator('#file').setInputFiles({name:'broken.docx',mimeType:'application/octet-stream',buffer:Buffer.from('bad')})
+ await expect(page.locator('#status')).toContainText('Nie udało')
+ await expect(page.locator('.tiptap')).toHaveText('Nie usuwać')
+})
+
+test('Скасування збереження перед новим зберігає документ',async({page})=>{
+ await page.goto('/')
+ await page.evaluate(()=>{(window as any).showSaveFilePicker=async()=>{throw new DOMException('Cancel','AbortError')}})
+ await page.locator('.tiptap').fill('Nie usuwać')
+ await page.locator('#new').click()
+ await page.locator('#replaceSave').click()
+ await page.locator('#saveConfirm').click()
+ await expect(page.locator('#saveNotice')).toContainText('Anulowano')
+ await page.locator('#saveCancel').click()
+ await expect(page.locator('.tiptap')).toHaveText('Nie usuwać')
+ await page.locator('#new').click()
+ await expect(page.locator('#replaceDialog')).toBeVisible()
+})
+test('Підтверджений TXT не очищає стан незбереженого Word',async({page})=>{
+ await page.goto('/')
+ await page.evaluate(()=>{(window as any).showSaveFilePicker=async()=>({createWritable:async()=>({write:async()=>{},close:async()=>{},abort:async()=>{}})})})
+ await page.locator('.tiptap').fill('Tekst')
+ await page.locator('#save').click()
+ await page.locator('input[name=saveFormat][value=txt]').check()
+ await page.locator('#saveConfirm').click()
+ await expect(page.locator('#saveDialog')).toBeHidden()
+ await page.locator('#new').click()
+ await expect(page.locator('#replaceDialog')).toBeVisible()
+})
+test('Небезпечний або непідтримуваний DOCX не замінює документ',async({page})=>{
+ await page.goto('/')
+ const w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+ const cases=[
+  {xml:'<w:document xmlns:w="'+w+'"><w:body><w:tbl/></w:body></w:document>',expected:'nieobsługiwane'},
+  {xml:'<w:wrong xmlns:w="'+w+'"><w:body><w:p><w:r><w:t>Nieprawidłowy</w:t></w:r></w:p></w:body></w:wrong>',expected:'Nie udało'},
+  {xml:'<!DOCTYPE w:document [<!ENTITY x "x">]><w:document xmlns:w="'+w+'"><w:body><w:p/></w:body></w:document>',expected:'Nie udało'}
+ ]
+ for(const [i,item] of cases.entries()){
+  const original='Nie usuwać '+i
+  await page.locator('.tiptap').fill(original)
+  const buffer=Buffer.from(zipSync({'word/document.xml':strToU8(item.xml)}))
+  await page.locator('#file').setInputFiles({name:'invalid.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer})
+  await expect(page.locator('#status')).toContainText(item.expected)
+  await expect(page.locator('.tiptap')).toHaveText(original)
+  await expect(page.locator('#replaceDialog')).toBeHidden()
+ }
 })

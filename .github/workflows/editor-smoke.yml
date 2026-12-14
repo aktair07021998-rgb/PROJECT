@@ -1,19 +1,26 @@
-name: Editor prototype - first tests
+name: Editor prototype - tests
 on:
   push:
-    branches: ['dev/editor-prototype']
+    branches: ['dev/**']
+    paths:
+      - 'app/**'
+      - 'tools/**'
+      - '.github/workflows/editor-smoke.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -23,6 +30,18 @@ jobs:
         run: npm run build
       - name: Package offline HTML
         run: node scripts/offline.mjs
+      - name: Prepare comparison baseline (cleanup only)
+        if: github.ref == 'refs/heads/dev/cleanup-1.0'
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/project-baseline" a0bef06789696a6cb6463de8632da5b61ac4ab8b
+          ln -s "$GITHUB_WORKSPACE/app/node_modules" "$RUNNER_TEMP/project-baseline/app/node_modules"
+          cd "$RUNNER_TEMP/project-baseline/app"
+          npm run build
+          node scripts/offline.mjs
+          echo "PROJECT_BASELINE_HTML=$RUNNER_TEMP/project-baseline/app/dist/Editor-Prototype-0.1.16.html" >> "$GITHUB_ENV"
+      - name: Verify transfer checker
+        run: python3 ../tools/verify_transfer.py --self-test
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Browser smoke tests

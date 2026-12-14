@@ -69,3 +69,51 @@ test('Підтверджений DOCX змінює статус файла, че
  await expect(page.locator('#fileState')).toContainText('brak nowych zmian')
  await expect(page.locator('#draftStatus')).toContainText('Kopia robocza zapisana')
 })
+
+test('Відновлення аварійного журналу за заблокованої IndexedDB без перезапису',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(window,'indexedDB',{get(){throw new Error('blocked')}})
+  const key='project-editor.journal.v2'
+  if(!localStorage.getItem(key)){
+   const now=Date.now()
+   localStorage.setItem(key,JSON.stringify({base:'old',token:'pending',snapshot:{schemaVersion:2,id:'emergency',revision:4,savedRevision:0,title:'Awaria',createdAt:now,updatedAt:now,content:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Ocalić tekst',marks:[{type:'bold'}]}]}]}}}))
+  }
+ })
+ await page.goto('/')
+ await expect(page.locator('.tiptap strong')).toHaveText('Ocalić tekst')
+ await expect(page.locator('#name')).toHaveValue('Awaria')
+ await expect(page.locator('#draftStatus')).toContainText('Problem z odzyskaniem')
+ const raw=await page.evaluate(()=>localStorage.getItem('project-editor.journal.v2'))
+ await page.locator('.tiptap').fill('Nowy tekst')
+ await expect(page.locator('#draftStatus')).toContainText('Nie można')
+ expect(await page.evaluate(()=>localStorage.getItem('project-editor.journal.v2'))).toBe(raw)
+ await page.on('dialog',d=>d.accept())
+ await page.reload()
+ await expect(page.locator('.tiptap strong')).toHaveText('Ocalić tekst')
+})
+test('Пошкоджена остання копія відновлює попередню без мовчазного підтвердження',async({page})=>{
+ await page.goto('/')
+ const e=page.locator('.tiptap')
+ await e.fill('Poprzednia treść')
+ await expect(page.locator('#draftStatus')).toContainText('Kopia robocza zapisana')
+ await e.fill('Nowsza treść')
+ await expect(page.locator('#draftStatus')).toContainText('Kopia robocza zapisana')
+ await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
+  const req=indexedDB.open('project-editor-local',1)
+  req.onerror=()=>reject(req.error)
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction(['documents','meta'],'readwrite')
+   const docs=tx.objectStore('documents'),head=tx.objectStore('meta').get('head')
+   head.onsuccess=()=>{
+    const row=docs.get(head.result.id)
+    row.onsuccess=()=>{const value=row.result;value.latest={broken:true};docs.put(value)}
+   }
+   tx.oncomplete=()=>{db.close();resolve()}
+   tx.onerror=()=>{db.close();reject(tx.error)}
+  }
+ }))
+ page.on('dialog',d=>d.accept())
+ await page.reload()
+ await expect(e).toHaveText('Poprzednia treść')
+ await expect(page.locator('#draftStatus')).toContainText('Problem z odzyskaniem')
+})
