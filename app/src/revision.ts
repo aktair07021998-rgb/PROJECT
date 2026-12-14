@@ -1,3 +1,4 @@
+import { paragraphKeys,paragraphNumber } from './paragraph-values'
 import type { JSONContent } from '@tiptap/core'
 export type Snapshot = { schemaVersion: 2; id: string; revision: number; title: string; content: JSONContent; savedRevision: number; createdAt: number; updatedAt: number }
 export const uniqueId = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)
@@ -11,6 +12,7 @@ export function parseSnapshot(raw: unknown): Snapshot {
     if(!n||typeof n!=='object'||depth>50||++count>100000)throw new Error('Invalid content')
     const v=n as JSONContent
     if(!v.type||!['doc','paragraph','text','hardBreak','bulletList','orderedList','listItem'].includes(v.type))throw new Error('Unsupported node')
+    if(v.type==='paragraph'&&v.attrs)for(const key of paragraphKeys)if(v.attrs[key]!=null&&paragraphNumber(key,v.attrs[key])===null)throw new Error('Invalid paragraph format')
     if(v.type==='text'&&(typeof v.text!=='string'||!v.text))throw new Error('Invalid text')
     if(v.marks&&(!Array.isArray(v.marks)||v.marks.some(m=>!['textStyle','bold','italic','underline'].includes(m.type))))throw new Error('Invalid marks')
     if(v.content!==undefined){if(!Array.isArray(v.content))throw new Error('Invalid children');v.content.forEach(c=>node(c,depth+1))}

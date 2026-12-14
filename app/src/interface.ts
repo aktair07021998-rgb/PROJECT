@@ -1,6 +1,8 @@
 import type { Editor } from '@tiptap/core'
-import { chooseStyle, chooseToggle, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
+import { chooseStyle, chooseToggle, clearTyping, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
 import { pl } from './locale'
+import { bindParagraph, paragraphMarkup } from './paragraph-ui'
+import { clearParagraphAndMarks } from './paragraph'
 import { sizeOptions, sizeMarkup, bindSize, renderSize } from './font-size'
 import { helpMarkup, bindHelp } from './help'
 import { saveMarkup } from './save'
@@ -12,7 +14,7 @@ export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.14 • PROTOTYP</span></div>
+      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.15 • PROTOTYP</span></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button" title="${pl.openHint}">${pl.open}</button>
@@ -30,12 +32,12 @@ export function mount(root: HTMLElement) {
         <label>${pl.alignment}<select id="align"><option value="left">${pl.left}</option><option value="center">${pl.center}</option><option value="right">${pl.right}</option><option value="justify">${pl.justify}</option></select></label>
         <button id="bullet" type="button" aria-pressed="false">${pl.bullet}</button>
         <button id="ordered" type="button" aria-pressed="false">${pl.ordered}</button>
-        <button id="undo" type="button">${pl.undo}</button><button id="redo" type="button">${pl.redo}</button>
+        <button id="paragraphOpen" type="button">${pl.paragraphTitle}</button><button id="clearFormatting" type="button">${pl.clearFormatting}</button><button id="undo" type="button">${pl.undo}</button><button id="redo" type="button">${pl.redo}</button>
       </div>
       <p class="warning">${pl.warning}</p>
     </header>
     <main>${workspaceMarkup()}</main>
-    <footer id="infoBar"><div id="status" role="status">${pl.ready}</div><div class="info-states"><span id="fileState" aria-live="polite"></span><span id="draftStatus" role="status"></span><button id="helpOpen" type="button" title="${pl.helpTitle}" aria-label="${pl.helpTitle}">?</button></div></footer>${saveMarkup()}${sizeMarkup()}${helpMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
+    <footer id="infoBar"><div id="status" role="status">${pl.ready}</div><div class="info-states"><span id="fileState" aria-live="polite"></span><span id="draftStatus" role="status"></span><button id="helpOpen" type="button" title="${pl.helpTitle}" aria-label="${pl.helpTitle}">?</button></div></footer>${saveMarkup()}${sizeMarkup()}${helpMarkup()}${paragraphMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
 }
 export function element<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -68,12 +70,14 @@ export function bindFormatting(current: () => Editor) {
     requestAnimationFrame(restore)
     window.setTimeout(restore, 80)
   }
+  bindParagraph(current,resumeTyping)
   const commands: Record<string, (editor: Editor) => boolean> = {
     bold: editor => { chooseToggle(editor, 'bold', !editor.isActive('bold')); return editor.commands.toggleBold() },
     italic: editor => { chooseToggle(editor, 'italic', !editor.isActive('italic')); return editor.commands.toggleItalic() },
     underline: editor => { chooseToggle(editor, 'underline', !editor.isActive('underline')); return editor.commands.toggleUnderline() },
     bullet: editor => editor.commands.toggleBulletList(),
     ordered: editor => editor.commands.toggleOrderedList(),
+    clearFormatting: editor => { clearTyping(editor); clearParagraphAndMarks(editor); return true },
     undo: editor => editor.commands.undo(),
     redo: editor => editor.commands.redo(),
   }

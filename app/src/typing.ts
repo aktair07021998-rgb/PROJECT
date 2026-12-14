@@ -11,6 +11,7 @@ function preferences(editor: Editor): Preferences {
   if (!p) { p = {}; choices.set(editor, p) }
   return p
 }
+export function clearTyping(editor:Editor) { choices.set(editor,{fontFamily:'',fontSize:'',color:'',backgroundColor:'',bold:false,italic:false,underline:false}) }
 export function chooseStyle(editor: Editor, key: StyleKey, value: string) { preferences(editor)[key] = value }
 export function chooseToggle(editor: Editor, key: ToggleKey, value: boolean) { preferences(editor)[key] = value }
 export function chosenStyle(editor: Editor, key: StyleKey): string {

@@ -1,3 +1,4 @@
+import { paragraphValues } from './paragraph-values'
 import type { JSONContent } from '@tiptap/core'
 import pdfMake from 'pdfmake/build/pdfmake'
 import fonts from 'pdfmake/build/vfs_fonts'
@@ -19,15 +20,16 @@ function inline(nodes: JSONContent[]=[]): PdfItem[] {
     return {text:n.text||'',bold:marks.has('bold'),italics:marks.has('italic'),decoration:marks.has('underline')?'underline':undefined,fontSize:Number.isFinite(size)?Math.max(6,Math.min(96,size)):14,color:color(a.color)||paperInk(bg),background:bg}
   })
 }
-function block(n: JSONContent): PdfItem {
+function block(n: JSONContent,inList=false): PdfItem {
   if(n.type==='bulletList'||n.type==='orderedList'){
-    const items=(n.content||[]).map(item=>({stack:(item.content||[]).map(block)}))
+    const items=(n.content||[]).map(item=>({stack:(item.content||[]).map(child=>block(child,true))}))
     return n.type==='bulletList'?{ul:items}:{ol:items,start:Number(n.attrs?.start)||1}
   }
-  return {text:inline(n.content),alignment:['left','center','right','justify'].includes(n.attrs?.textAlign)?n.attrs?.textAlign:'left',margin:[0,0,0,6]}
+  const p=paragraphValues(n.attrs)
+  return {text:inline(n.content),lineHeight:p.lineHeight,leadingIndent:inList?0:p.indentFirst,alignment:['left','center','right','justify'].includes(n.attrs?.textAlign)?n.attrs?.textAlign:'left',margin:[inList?0:p.indentLeft,p.spaceBefore,inList?0:p.indentRight,p.spaceAfter]}
 }
 export function pdfBlob(content: JSONContent,title: string): Promise<Blob> {
-  const definition={pageSize:'A4',pageMargins:[56.7,56.7,56.7,56.7],info:{title},defaultStyle:{font:'Roboto',fontSize:14,lineHeight:1.3},content:(content.content||[]).map(block)}
+  const definition={pageSize:'A4',pageMargins:[56.7,56.7,56.7,56.7],info:{title},defaultStyle:{font:'Roboto',fontSize:14,lineHeight:1.3},content:(content.content||[]).map(n=>block(n))}
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error('PDF generation timeout')),30000)
     try {pdfMake.createPdf(definition).getBlob((blob:Blob)=>{clearTimeout(timer);resolve(blob)})}

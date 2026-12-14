@@ -1,3 +1,4 @@
+import { paragraphValues,twips } from './paragraph-values'
 import { paperInk } from './pdf'
 import type { JSONContent } from '@tiptap/core'
 import { Document, Paragraph, TextRun, Packer, AlignmentType, LevelFormat, ShadingType, type IParagraphOptions, type IRunOptions } from 'docx'
@@ -48,11 +49,12 @@ export function wordBlob(content: JSONContent): Promise<Blob> {
     }
     if (node.type === 'paragraph') {
       const align = node.attrs?.textAlign as keyof typeof alignment
+      const p=paragraphValues(node.attrs)
       const options: IParagraphOptions = {
         children: runs(node.content),
         alignment: alignment[align] || AlignmentType.LEFT,
-        spacing: {after: 120, line: 360},
-        ...(list ? continuation ? {indent:{left:720*(list.level+1)}} : {numbering:{reference:list.reference,level:list.level}} : {}),
+        spacing: {before:twips(p.spaceBefore),after:twips(p.spaceAfter),line:Math.round(p.lineHeight*240)},
+        ...(list ? continuation ? {indent:{left:720*(list.level+1)}} : {numbering:{reference:list.reference,level:list.level}} : {indent:{left:twips(p.indentLeft),right:twips(p.indentRight),firstLine:twips(p.indentFirst)}}),
       }
       paragraphs.push(new Paragraph(options))
       return

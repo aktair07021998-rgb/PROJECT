@@ -4,6 +4,7 @@ import { TextStyleKit } from '@tiptap/extension-text-style'
 import TextAlign from '@tiptap/extension-text-align'
 import { PersistentTyping } from './typing'
 import { pl } from './locale'
+import { ParagraphFormatting } from './paragraph'
 
 // Один редакторний стан; таблиці та зображення не підключаються.
 export function createEditor(element: HTMLElement, onChange: () => void, onState: () => void, initialContent: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] }) {
@@ -13,6 +14,7 @@ export function createEditor(element: HTMLElement, onChange: () => void, onState
       StarterKit.configure({ link: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, heading: false, strike: false }),
       TextStyleKit,
       PersistentTyping,
+      ParagraphFormatting,
       TextAlign.configure({ types: ['paragraph'] }),
     ],
     content: initialContent,

@@ -1,3 +1,4 @@
+import { paragraphNumber,type ParagraphKey } from './paragraph-values'
 import { unzipSync, strFromU8 } from 'fflate'
 import type { JSONContent } from '@tiptap/core'
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -43,10 +44,25 @@ export async function importWord(file:File):Promise<{content:JSONContent;limited
   function paragraph(p:Element):JSONContent {
     const pp=child(p,'pPr')
     const ps=chain(val(child(pp,'pStyle'))||val(normal,'styleId'))
-    const properties=[...ps.map(s=>child(s,'pPr')),pp]
+    const properties=[child(child(defaults,'pPrDefault'),'pPr'),...ps.map(s=>child(s,'pPr')),pp]
     const find=(name:string)=>properties.map(x=>child(x,name)).filter(Boolean).at(-1)
     const align=val(find('jc'))
-    const result:JSONContent={type:'paragraph',attrs:{textAlign:align==='both'?'justify':['left','center','right'].includes(align)?align:null},content:[]}
+    const attrs:Record<string,unknown>={textAlign:align==='both'?'justify':['left','center','right'].includes(align)?align:null}
+    function readAttr(key:ParagraphKey,element:string,attr:string,divisor:number){
+      const raw=properties.map(x=>val(child(x,element),attr)).filter(Boolean).at(-1)
+      if(raw===undefined)return
+      const n=paragraphNumber(key,Number(raw)/divisor)
+      if(n===null){limited=true;return};attrs[key]=n
+    }
+    const rule=properties.map(x=>val(child(x,'spacing'),'lineRule')).filter(Boolean).at(-1)
+    if(rule&&rule!=='auto')limited=true;else readAttr('lineHeight','spacing','line',240)
+    readAttr('spaceBefore','spacing','before',20);readAttr('spaceAfter','spacing','after',20)
+    const numId=val(child(child(pp,'numPr'),'numId'))
+    if(!numId||numId==='0'){
+      readAttr('indentLeft','ind','left',20);readAttr('indentRight','ind','right',20);readAttr('indentFirst','ind','firstLine',20)
+      if(val(find('ind'),'hanging'))limited=true
+    }
+    const result:JSONContent={type:'paragraph',attrs,content:[]}
     function run(r:Element){
       const rp=child(r,'rPr')
       const props=[child(child(defaults,'rPrDefault'),'rPr'),...ps.map(s=>child(s,'rPr')),...chain(val(child(rp,'rStyle'))).map(s=>child(s,'rPr')),rp]
