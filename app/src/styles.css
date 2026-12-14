@@ -70,3 +70,6 @@ main{padding-top:6px}
 /* Вертикальні відступи додаються, а не зливаються. */
 .tiptap p{margin:0;padding:0 0 6pt;line-height:1.5}
 #paragraphDialog{width:min(480px,calc(100% - 24px));max-height:85vh;overflow:auto;background:#202328;color:#eef0f3;border:1px solid #525964;border-radius:12px;padding:20px}#paragraphDialog::backdrop{background:#0009}#paragraphDialog h2{margin:0 0 12px;font-size:20px}.paragraph-note,#paragraphError{font-size:13px;line-height:1.4;color:#c7cdd6}.paragraph-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.paragraph-fields label{font-size:13px;display:flex;flex-direction:column;gap:4px}.paragraph-fields input{width:100%;min-width:0}.paragraph-fields input:disabled{opacity:.5}#paragraphError{color:#ffb4b4}#paragraphDialog .save-actions{flex-wrap:wrap}#paragraphDialog [hidden]{display:none}@media(max-width:360px){.paragraph-fields{grid-template-columns:1fr}#paragraphDialog .save-actions button{min-width:0;flex:1 1 auto}}@media print{#paragraphDialog{display:none!important}}
+
+/* Відступи всередині списків визначаються рівнем, як у файлових адаптерах. */
+.tiptap li>p{margin-left:0!important;margin-right:0!important;text-indent:0!important}

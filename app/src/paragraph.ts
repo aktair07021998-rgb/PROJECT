@@ -1,4 +1,5 @@
 import { Extension, type Editor } from '@tiptap/core'
+import { closeHistory } from '@tiptap/pm/history'
 import type {Node as PMNode} from '@tiptap/pm/model'
 import { paragraphKeys,paragraphNumber,paragraphValues,isIndent,type ParagraphKey,type ParagraphValues } from './paragraph-values'
 const css:Record<ParagraphKey,string>={lineHeight:'line-height',indentLeft:'margin-left',indentRight:'margin-right',indentFirst:'text-indent',spaceBefore:'padding-top',spaceAfter:'padding-bottom'}
@@ -41,7 +42,7 @@ export function applyParagraph(editor:Editor,patch:Partial<ParagraphValues>){
   for(const key of paragraphKeys)if(patch[key]!==undefined&&!(list&&isIndent(key)))attrs[key]=patch[key]
   if(JSON.stringify(attrs)!==JSON.stringify(node.attrs))tr.setNodeMarkup(pos,undefined,attrs)
  }
- if(tr.docChanged)editor.view.dispatch(tr)
+ if(tr.docChanged)editor.view.dispatch(closeHistory(tr))
 }
 export function clearParagraphAndMarks(editor:Editor){
  const {selection}=editor.state,tr=editor.state.tr
@@ -52,7 +53,7 @@ export function clearParagraphAndMarks(editor:Editor){
   if(JSON.stringify(attrs)!==JSON.stringify(node.attrs))tr.setNodeMarkup(pos,undefined,attrs)
  }
  if(selection.empty)tr.setStoredMarks([])
- if(tr.docChanged||tr.storedMarksSet)editor.view.dispatch(tr)
+ if(tr.docChanged||tr.storedMarksSet)editor.view.dispatch(tr.docChanged?closeHistory(tr):tr)
 }
 export function currentParagraph(editor:Editor){
  const rows=selectedParagraphs(editor),values=rows.map(r=>paragraphValues(r.node.attrs))

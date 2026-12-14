@@ -10,6 +10,7 @@ export function bindParagraph(current:()=>Editor,resume:(editor:Editor,control:H
  const trigger=document.getElementById('paragraphOpen') as HTMLButtonElement,dialog=document.getElementById('paragraphDialog') as HTMLDialogElement,form=document.getElementById('paragraphForm') as HTMLFormElement,error=document.getElementById('paragraphError')!
  const fields=Object.fromEntries(paragraphKeys.map(k=>[k,document.getElementById('para-'+k)])) as Record<ParagraphKey,HTMLInputElement>
  let touched=new Set<ParagraphKey>(),active:Editor|undefined
+ trigger.addEventListener('mousedown',e=>e.preventDefault())
  trigger.onclick=()=>{
   active=current();touched=new Set()
   const state=currentParagraph(active)
