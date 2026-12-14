@@ -255,3 +255,5 @@ main{padding-bottom:0!important}}
 #pageError{color:#ffb4b4;font-size:13px}
 #previewDialog{width:min(900px,calc(100% - 24px))}#previewFrame{width:100%;height:min(65vh,700px);border:0;background:white}#previewFrame[hidden],#previewLink[hidden]{display:none}
 @media print{html,body,#app,main,.workspace,.paper-track,.paper-shell,.paper,.tiptap{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important;background:white!important;color:#202124;box-shadow:none!important;border:0!important}dialog,header,footer,.workspace-tools,.paper-grip{display:none!important}.find-current{background:transparent!important;color:inherit!important}}
+
+@media(min-width:700px){#findDialog{position:fixed;inset:12px 12px auto auto;margin:0}}

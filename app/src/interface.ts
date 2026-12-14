@@ -161,7 +161,7 @@ function bindFind(current:()=>Editor){
  const next=element<HTMLButtonElement>('findNext'),prev=element<HTMLButtonElement>('findPrev'),one=element<HTMLButtonElement>('replaceOne'),all=element<HTMLButtonElement>('replaceAll')
  function render(){
   const n=result.matches.length
-  element('findResult').textContent=q.value?(n?(index+1)+' / '+n+(result.truncated?'+':''):pl.findNone):pl.findHint
+  element('findResult').textContent=q.value?(n?(index+1)+' / '+n+(result.truncated?'+ · '+pl.findLimit:''):pl.findNone):pl.findHint
   next.disabled=prev.disabled=one.disabled=!n
   all.disabled=!n||result.truncated
   if(editor&&!editor.isDestroyed)showMatch(editor,result.matches[index]||null)

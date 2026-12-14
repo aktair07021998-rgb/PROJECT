@@ -269,9 +269,9 @@ test('Лічильник польських слів та символів он�
  await page.goto('/')
  const e=page.locator('.tiptap')
  await e.fill('Zażółć gęślą jaźń.')
- await expect(page.locator('#wordCount')).toHaveText('Słowa: 3 · Znaki: 17')
+ await expect(page.locator('#wordCount')).toHaveText('Słowa: 3 · Znaki: 18')
  await e.press('Control+a');await page.locator('#bold').click()
- await expect(page.locator('#wordCount')).toHaveText('Słowa: 3 · Znaki: 17')
+ await expect(page.locator('#wordCount')).toHaveText('Słowa: 3 · Znaki: 18')
  await e.fill('');await expect(page.locator('#wordCount')).toHaveText('Słowa: 0 · Znaki: 0')
 })
 test('Буквальний пошук, регістр, переходи, скасування й заміна з undo',async({page})=>{

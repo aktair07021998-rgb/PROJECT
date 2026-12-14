@@ -81,7 +81,7 @@ export function replaceMatches(editor:Editor,matches:Match[],value:string){
   let tr=editor.state.tr
   // Позиції обробляються справа наліво; стиль першого символу збігу збережено.
   for(const m of [...matches].reverse()){
-    const marks=editor.state.doc.resolve(m.from+1).marks()
+    const marks=editor.state.doc.nodeAt(m.from)?.marks||[]
     tr=value?tr.replaceWith(m.from,m.to,editor.schema.text(value,marks)):tr.delete(m.from,m.to)
   }
   tr.setMeta(findKey,null)
