@@ -33,3 +33,6 @@ ID, дата, commit, середовище/пристрій, сценарій, �
 
 ## 0.1.17 — перевірка Cleanup
 [CI 49278029398](https://github.com/aktair07021998-rgb/PROJECT/actions/runs/49278029398): 61/61 Chromium, 7/7 верифікатора. 6 тематичних наборів editor, layout, paragraph, save, storage, offline. Усі 57 попередніх сценаріїв збережено, додано негативний DOCX, відновлення журналу при blocked IndexedDB, пошкоджений latest та benchmark/reload 40048 символів. Медіана трьох чистих браузерних контекстів на версію, CDP JS heap після GC; час запису включає 650 мс debounce. Порівняння: STATE. Регресійні пороги пройдено; не дорівнює гарантії продуктивності та безпеки в інших ОС. Фізичне приймання залишається відкритим.
+
+## 0.1.18 — Document Tools
+[CI 49295703084](https://github.com/aktair07021998-rgb/PROJECT/actions/runs/49295703084): 68/68 Chromium + 7/7 верифікатора; 7 доданих сценаріїв: Unicode count, literal/case/replace/undo, межа форматування, PDF A5 MediaBox і OOXML поля/round-trip, скасування/валідація/виклик print та CSS, 320px, офлайн reload/reset page. Не підміняти фізичний друк мокованим window.print, а візуальну відповідність — MediaBox. Перевірити вручну Windows/Word/PDF, багатосторінкові документи та iOS PDF viewer. Benchmark з 40048 символів без парного baseline — STATE. Сценарії 0.1.17 не вилучалися.
