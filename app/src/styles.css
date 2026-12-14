@@ -239,3 +239,19 @@ main{padding-bottom:0!important}}
 .paragraph-simple-field select{width:114px}
 .paragraph-simple{gap:8px}
 #paragraphDialog .paragraph-actions button{font-size:13px}}
+
+/* Компактні інструменти документа; реальні розміри сторінки не змінюють ширину перегляду. */
+#findDialog,#pageDialog,#previewDialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:#202328;color:#eef0f3;border:1px solid #525964;border-radius:12px;padding:18px}
+#findDialog::backdrop{background:#0003}#pageDialog::backdrop,#previewDialog::backdrop{background:#0009}
+#findDialog h2,#pageDialog h2,#previewDialog h2{font-size:20px;margin:0 0 12px}
+#findDialog input:not([type=checkbox]),#pageDialog input,#pageDialog select{width:100%;font-size:16px}
+.check-line{display:flex;align-items:center;gap:8px;font-size:14px}.check-line input{min-height:0;width:18px;height:18px}
+#findReplace{margin:12px 0;border-top:1px solid #434850;padding-top:10px}#findReplace summary{cursor:pointer;margin-bottom:8px}
+.find-actions,.page-actions{flex-wrap:wrap;gap:6px}.find-actions button,.page-actions button{flex:1 1 auto;min-height:44px;font-size:14px}
+.find-current{background:#c9a13b!important;color:#141414!important}
+#wordCount{font-variant-numeric:tabular-nums;white-space:nowrap}
+.page-margins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.page-margins .save-field{margin:0}
+#pageDialog fieldset{margin:0 0 12px;border:1px solid #525964;border-radius:6px;padding:10px}
+#pageError{color:#ffb4b4;font-size:13px}
+#previewDialog{width:min(900px,calc(100% - 24px))}#previewFrame{width:100%;height:min(65vh,700px);border:0;background:white}#previewFrame[hidden],#previewLink[hidden]{display:none}
+@media print{html,body,#app,main,.workspace,.paper-track,.paper-shell,.paper,.tiptap{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important;background:white!important;color:#202124;box-shadow:none!important;border:0!important}dialog,header,footer,.workspace-tools,.paper-grip{display:none!important}.find-current{background:transparent!important;color:inherit!important}}

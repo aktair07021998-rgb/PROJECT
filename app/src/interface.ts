@@ -1,3 +1,5 @@
+import { findMatches, showMatch, replaceMatches } from './editor'
+import { pageMarkup } from './save'
 import { version as appVersion } from '../package.json'
 import type { Editor } from '@tiptap/core'
 import { chooseStyle, chooseToggle, clearTyping, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
@@ -19,7 +21,7 @@ export function mount(root: HTMLElement) {
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button" title="${pl.openHint}">${pl.open}</button>
-        <button id="save" type="button" class="primary">${pl.save}</button><button id="recoveryOpen" type="button" title="${pl.recoveryTitle}">${pl.recoveryButton}</button>
+        <button id="save" type="button" class="primary">${pl.save}</button><button id="findOpen" type="button" title="${pl.findTitle}">${pl.findTitle}</button><button id="pageOpen" type="button">${pl.pageTitle}</button><button id="recoveryOpen" type="button" title="${pl.recoveryTitle}">${pl.recoveryButton}</button>
         <input id="file" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
       </div>
       <div class="row toolbar" aria-label="Formatowanie">
@@ -38,7 +40,7 @@ export function mount(root: HTMLElement) {
       <p class="warning">${pl.warning}</p>
     </header>
     <main>${workspaceMarkup()}</main>
-    <footer id="infoBar"><div id="status" role="status">${pl.ready}</div><div class="info-states"><span id="fileState" aria-live="polite"></span><span id="draftStatus" role="status"></span><button id="helpOpen" type="button" title="${pl.helpTitle}" aria-label="${pl.helpTitle}">?</button></div></footer>${saveMarkup()}${sizeMarkup()}${helpMarkup()}${paragraphMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
+    <footer id="infoBar"><div id="status" role="status">${pl.ready}</div><div class="info-states"><span id="wordCount" aria-label="${pl.countHint}"></span><span id="fileState" aria-live="polite"></span><span id="draftStatus" role="status"></span><button id="helpOpen" type="button" title="${pl.helpTitle}" aria-label="${pl.helpTitle}">?</button></div></footer>${saveMarkup()}${pageMarkup()}${findMarkup()}${sizeMarkup()}${helpMarkup()}${paragraphMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
 }
 export function element<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -48,6 +50,7 @@ export function element<T extends HTMLElement>(id: string): T {
 export function bindFormatting(current: () => Editor) {
   bindWorkspace()
   bindHelp()
+  bindFind(current)
   const infoBar=element('infoBar')
   const updateFooter=()=>document.documentElement.style.setProperty('--info-height',infoBar.getBoundingClientRect().height+'px')
   new ResizeObserver(updateFooter).observe(infoBar)
@@ -134,4 +137,66 @@ export function renderFormatting(editor: Editor) {
   showColor('color', chosenStyle(editor, 'color') || '#f2f4f7')
   showColor('highlight', chosenStyle(editor, 'backgroundColor') || '')
   if (document.activeElement?.id !== 'align') element<HTMLSelectElement>('align').value = editor.getAttributes('paragraph').textAlign || 'left'
+}
+
+const countCache=new WeakMap<Editor,{doc:Editor['state']['doc'];label:string}>()
+export function renderCount(editor:Editor){
+  const target=document.getElementById('wordCount')
+  if(!target)return
+  let value=countCache.get(editor)
+  if(value?.doc!==editor.state.doc){
+    const text=editor.getText({blockSeparator:'\n'})
+    const words=(text.match(/[\p{L}\p{N}\p{M}]+(?:[-’'][\p{L}\p{N}\p{M}]+)*/gu)||[]).length
+    value={doc:editor.state.doc,label:pl.words+': '+words+' · '+pl.characters+': '+Array.from(text).length}
+    countCache.set(editor,value)
+  }
+  if(target.textContent!==value.label)target.textContent=value.label
+}
+function findMarkup(){
+ return `<dialog id="findDialog" aria-labelledby="findTitle"><h2 id="findTitle">${pl.findTitle}</h2><label class="save-field">${pl.findText}<input id="findText" maxlength="200" autocomplete="off"></label><label class="check-line"><input id="findCase" type="checkbox">${pl.findCase}</label><p id="findResult" role="status"></p><div class="save-actions find-actions"><button type="button" id="findPrev">${pl.findPrev}</button><button type="button" id="findNext">${pl.findNext}</button></div><details id="findReplace"><summary>${pl.replaceText}</summary><label class="save-field">${pl.replaceWith}<input id="replaceText" maxlength="200" autocomplete="off"></label><div class="save-actions find-actions"><button type="button" id="replaceOne">${pl.replaceText}</button><button type="button" id="replaceAll">${pl.replaceAll}</button></div></details><div class="save-actions"><button type="button" id="findClose">${pl.close}</button></div></dialog>`
+}
+function bindFind(current:()=>Editor){
+ const d=element<HTMLDialogElement>('findDialog'),q=element<HTMLInputElement>('findText'),c=element<HTMLInputElement>('findCase'),r=element<HTMLInputElement>('replaceText'),details=element<HTMLDetailsElement>('findReplace')
+ let editor:Editor|undefined,index=0,result:ReturnType<typeof findMatches>={matches:[],truncated:false}
+ const next=element<HTMLButtonElement>('findNext'),prev=element<HTMLButtonElement>('findPrev'),one=element<HTMLButtonElement>('replaceOne'),all=element<HTMLButtonElement>('replaceAll')
+ function render(){
+  const n=result.matches.length
+  element('findResult').textContent=q.value?(n?(index+1)+' / '+n+(result.truncated?'+':''):pl.findNone):pl.findHint
+  next.disabled=prev.disabled=one.disabled=!n
+  all.disabled=!n||result.truncated
+  if(editor&&!editor.isDestroyed)showMatch(editor,result.matches[index]||null)
+ }
+ function scan(after?:number){
+  if(!editor||editor.isDestroyed)return
+  result=findMatches(editor,q.value,c.checked)
+  index=after===undefined?0:Math.max(0,result.matches.findIndex(m=>m.from>=after))
+  render()
+ }
+ function open(replace=false){
+  if(d.open){if(replace)details.open=true;q.focus();return}
+  editor=current();q.value=editor.state.selection.empty?'':editor.state.doc.textBetween(editor.state.selection.from,editor.state.selection.to,' ').slice(0,200)
+  r.value='';details.open=replace;d.showModal();scan();q.focus();q.select()
+ }
+ element('findOpen').onclick=()=>open()
+ q.oninput=()=>scan();c.onchange=()=>scan()
+ next.onclick=()=>{index=(index+1)%result.matches.length;render()}
+ prev.onclick=()=>{index=(index+result.matches.length-1)%result.matches.length;render()}
+ q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();(e.shiftKey?prev:next).click()}}
+ one.onclick=()=>{
+  const m=result.matches[index]
+  if(!m||!editor)return
+  replaceMatches(editor,[m],r.value);scan(m.from+r.value.length)
+ }
+ all.onclick=()=>{
+  if(!editor||result.truncated||!result.matches.length)return
+  if(!window.confirm(pl.replaceConfirm+' '+result.matches.length+'?'))return
+  replaceMatches(editor,result.matches,r.value);scan()
+ }
+ element('findClose').onclick=()=>d.close()
+ d.addEventListener('close',()=>{if(editor&&!editor.isDestroyed){showMatch(editor,null);editor.view.focus()}editor=undefined})
+ document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&['f','h'].includes(e.key.toLowerCase())&&(!document.querySelector('dialog[open]')||d.open)){
+   e.preventDefault();open(e.key.toLowerCase()==='h')
+  }
+ })
 }
