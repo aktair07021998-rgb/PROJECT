@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 test('Самодостатній HTML офлайн: форматування без повторного кліку', async ({ page, context }) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.15.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.16.html')).href)
   const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
   await editor.click()
   await page.keyboard.type('Start')
@@ -23,7 +23,7 @@ test('Самодостатній HTML офлайн: форматування б�
 
 test('Офлайн HTML: палітра і клік після вибору кольору', async ({ page, context }) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.15.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.16.html')).href)
   const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
   await page.locator('#color').click()
   await page.locator('#color-palette [data-choice="#1855ba"]').click()
@@ -35,7 +35,7 @@ test('Офлайн HTML: палітра і клік після вибору ко
 test('Офлайн HTML: ширина аркуша змінюється без втрати тексту', async ({ page, context }) => {
   await context.setOffline(true)
   await page.setViewportSize({width:1440,height:900})
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.15.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.16.html')).href)
   await page.locator('.tiptap').fill('Dokument')
   await page.locator('#paperFull').click()
   expect((await page.locator('#paperShell').boundingBox())!.width).toBeGreaterThan(1200)
@@ -46,7 +46,7 @@ test('Офлайн HTML: ширина аркуша змінюється без �
 
 test('Офлайн HTML: розширена бібліотека системних шрифтів', async ({page,context}) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.15.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.16.html')).href)
   await page.locator('#font').selectOption('Liberation Serif')
   await page.keyboard.type('Zażółć gęślą jaźń.')
   await expect(page.locator('.tiptap span')).toHaveCSS('font-family', /Liberation Serif/)
@@ -55,7 +55,7 @@ test('Офлайн HTML: розширена бібліотека системн�
 
 test('Офлайн HTML: збереження DOCX без інтернету', async ({page,context}) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.15.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.16.html')).href)
   await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}))
   await page.locator('.tiptap').fill('Modlitwa')
   await page.locator('#save').click()
@@ -66,7 +66,7 @@ test('Офлайн HTML: збереження DOCX без інтернету', a
 
 test('Офлайн HTML: PDF з польськими символами', async ({page,context}) => {
   await context.setOffline(true)
-  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.15.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.16.html')).href)
   await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}))
   await page.locator('.tiptap').fill('Zażółć gęślą jaźń.')
   await page.locator('#save').click()
@@ -78,7 +78,7 @@ test('Офлайн HTML: PDF з польськими символами', async 
 
 test('Офлайн HTML: база і відновлення після перезавантаження',async({page,context})=>{
  await context.setOffline(true)
- await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.15.html')).href)
+ await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.16.html')).href)
  await page.locator('.tiptap').fill('Kopia offline')
  await expect(page.locator('#draftStatus')).toContainText('Kopia robocza zapisana')
  page.on('dialog',d=>d.accept())
@@ -88,7 +88,7 @@ test('Офлайн HTML: база і відновлення після пере�
 
 test('Офлайн: власний розмір відновлюється з локальної копії',async({page,context})=>{
  await context.setOffline(true)
- await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.15.html')).href)
+ await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.16.html')).href)
  await page.locator('.tiptap').fill('Modlitwa')
  await page.locator('.tiptap').press('Control+a')
  await page.locator('#size').selectOption('custom')
@@ -103,9 +103,9 @@ test('Офлайн: власний розмір відновлюється з л
 
 test('Офлайн: параметри абзацу після перезавантаження',async({page,context})=>{
  await context.setOffline(true)
- await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.15.html')).href)
+ await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.16.html')).href)
  await page.locator('.tiptap').fill('Modlitwa')
- await page.locator('#paragraphOpen').click()
+ await page.locator('#paragraphOpen').click();await page.locator('#paragraphAdvanced summary').click()
  await page.locator('#para-lineHeight').fill('1,75')
  await page.locator('#para-indentFirst').fill('12')
  await page.locator('#paragraphApply').click()
