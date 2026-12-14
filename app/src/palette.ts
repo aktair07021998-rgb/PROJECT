@@ -41,7 +41,7 @@ export function showColor(id: PaletteId, value: string) {
   if (!b) return
   const safe = valid(value) ? value : ''
   b.dataset.color = safe
-  b.title = safe || (id === 'highlight' ? pl.noBackground : pl.defaultColor)
+  b.title = (id === 'highlight' ? pl.toolHints.highlight : pl.toolHints.color) + ' ' + (safe || (id === 'highlight' ? pl.noBackground : pl.defaultColor))
   const sample = b.querySelector<HTMLElement>('.palette-sample')!
   sample.style.background = safe || ''
   sample.classList.toggle('no-color', !safe)

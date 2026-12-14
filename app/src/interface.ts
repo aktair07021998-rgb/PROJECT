@@ -1,6 +1,8 @@
 import type { Editor } from '@tiptap/core'
 import { chooseStyle, chooseToggle, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
 import { pl } from './locale'
+import { sizeOptions, sizeMarkup, bindSize, renderSize } from './font-size'
+import { helpMarkup, bindHelp } from './help'
 import { saveMarkup } from './save'
 import { fontOptions } from './fonts'
 import { workspaceMarkup, bindWorkspace } from './workspace'
@@ -10,7 +12,7 @@ export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.13 • PROTOTYP</span></div>
+      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.14 • PROTOTYP</span></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button" title="${pl.openHint}">${pl.open}</button>
@@ -19,7 +21,7 @@ export function mount(root: HTMLElement) {
       </div>
       <div class="row toolbar" aria-label="Formatowanie">
         <label>${pl.font}<select id="font">${fontOptions()}</select></label>
-        <label>${pl.size}<select id="size"><option value="">${pl.fontSizeDefault}</option><option>10</option><option>12</option><option>14</option><option>16</option><option>18</option><option>24</option><option>36</option></select></label>
+        <label>${pl.size}<select id="size">${sizeOptions()}</select></label>
         <button id="bold" type="button" title="${pl.bold}" aria-label="${pl.bold}" aria-pressed="false"><b>B</b></button>
         <button id="italic" type="button" title="${pl.italic}" aria-label="${pl.italic}" aria-pressed="false"><i>I</i></button>
         <button id="underline" type="button" title="${pl.underline}" aria-label="${pl.underline}" aria-pressed="false"><u>U</u></button>
@@ -33,7 +35,7 @@ export function mount(root: HTMLElement) {
       <p class="warning">${pl.warning}</p>
     </header>
     <main>${workspaceMarkup()}</main>
-    <footer id="status" role="status">${pl.ready}</footer><div id="draftStatus" role="status"></div><span id="fileState" aria-live="polite"></span>${saveMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
+    <footer id="infoBar"><div id="status" role="status">${pl.ready}</div><div class="info-states"><span id="fileState" aria-live="polite"></span><span id="draftStatus" role="status"></span><button id="helpOpen" type="button" title="${pl.helpTitle}" aria-label="${pl.helpTitle}">?</button></div></footer>${saveMarkup()}${sizeMarkup()}${helpMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
 }
 export function element<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -42,6 +44,11 @@ export function element<T extends HTMLElement>(id: string): T {
 }
 export function bindFormatting(current: () => Editor) {
   bindWorkspace()
+  bindHelp()
+  const infoBar=element('infoBar')
+  const updateFooter=()=>document.documentElement.style.setProperty('--info-height',infoBar.getBoundingClientRect().height+'px')
+  new ResizeObserver(updateFooter).observe(infoBar)
+  updateFooter()
   let focusTicket = 0
   // Нове натискання користувача скасовує відкладене повернення фокусу.
   document.addEventListener('pointerdown', () => { focusTicket++ }, true)
@@ -96,7 +103,7 @@ export function bindFormatting(current: () => Editor) {
   const font = element<HTMLSelectElement>('font')
   font.onchange = () => changeStyle('fontFamily', font.value, font)
   const size = element<HTMLSelectElement>('size')
-  size.onchange = () => changeStyle('fontSize', size.value ? size.value + 'pt' : '', size)
+  bindSize(size, () => chosenStyle(current(), 'fontSize'), (value,control) => changeStyle('fontSize', value, control))
   bindPalettes((id, value, control) => changeStyle(id === 'color' ? 'color' : 'backgroundColor', value, control))
   const clear = element<HTMLButtonElement>('clearHighlight')
   clear.addEventListener('mousedown', event => event.preventDefault())
@@ -118,7 +125,7 @@ export function renderFormatting(editor: Editor) {
   element<HTMLButtonElement>('undo').disabled = !editor.can().undo()
   element<HTMLButtonElement>('redo').disabled = !editor.can().redo()
   if (document.activeElement?.id !== 'font') element<HTMLSelectElement>('font').value = chosenStyle(editor, 'fontFamily')
-  if (document.activeElement?.id !== 'size') element<HTMLSelectElement>('size').value = chosenStyle(editor, 'fontSize').replace(/pt$/, '')
+  if (document.activeElement?.id !== 'size' && document.activeElement?.id !== 'customSize') renderSize(element<HTMLSelectElement>('size'), chosenStyle(editor, 'fontSize'))
   showColor('color', chosenStyle(editor, 'color') || '#f2f4f7')
   showColor('highlight', chosenStyle(editor, 'backgroundColor') || '')
   if (document.activeElement?.id !== 'align') element<HTMLSelectElement>('align').value = editor.getAttributes('paragraph').textAlign || 'left'
