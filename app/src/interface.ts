@@ -211,14 +211,14 @@ function systemMarkup(){
 }
 export function bindSystemCenter(read:()=>SystemView,check:()=>Promise<string>,clear:()=>void,changeLanguage:(next:Language)=>Promise<boolean>){
  const d=element<HTMLDialogElement>('systemDialog'),run=element<HTMLButtonElement>('systemRun'),status=element('systemCheck')
- let generation=0,changing=false
+ let generation=0,changing=false,running=false
  const select=element<HTMLSelectElement>('languageSelect'),apply=element<HTMLButtonElement>('languageApply'),languageStatus=element('languageStatus')
- const syncLanguage=()=>{apply.disabled=changing||select.value===language;select.disabled=changing;run.disabled=changing;for(const id of ['systemClose','systemRefresh','systemClear'])element<HTMLButtonElement>(id).disabled=changing}
+ const syncLanguage=()=>{apply.disabled=changing||running||select.value===language;select.disabled=changing||running;run.disabled=changing||running;for(const id of ['systemClose','systemRefresh','systemClear'])element<HTMLButtonElement>(id).disabled=changing}
  select.onchange=()=>{languageStatus.textContent='';syncLanguage()}
  d.addEventListener('cancel',e=>{if(changing)e.preventDefault()})
  apply.onclick=async()=>{
   const next=select.value
-  if(changing||next===language||(next!=='pl'&&next!=='uk'))return
+  if(changing||running||next===language||(next!=='pl'&&next!=='uk'))return
   changing=true;syncLanguage();languageStatus.textContent=pl.languageSaving
   try{if(await changeLanguage(next))return}catch{}
   changing=false;syncLanguage();languageStatus.textContent=pl.languageError
@@ -241,12 +241,12 @@ export function bindSystemCenter(read:()=>SystemView,check:()=>Promise<string>,c
  element('systemRefresh').onclick=render
  element('systemClear').onclick=()=>{clear();render()}
  element('systemClose').onclick=()=>d.close()
- d.addEventListener('close',()=>{generation++;run.disabled=false})
+ d.addEventListener('close',()=>{generation++;running=false;syncLanguage()})
  run.onclick=async()=>{
   if(run.disabled)return
-  const ticket=++generation;run.disabled=true;status.textContent=pl.systemChecking
+  const ticket=++generation;running=true;syncLanguage();status.textContent=pl.systemChecking
   try{const result=await check();if(d.open&&ticket===generation){status.textContent=result;render()}}
   catch{if(d.open&&ticket===generation){status.textContent=pl.systemCheckFailed;render()}}
-  finally{if(ticket===generation)run.disabled=changing}
+  finally{if(ticket===generation){running=false;syncLanguage()}}
  }
 }

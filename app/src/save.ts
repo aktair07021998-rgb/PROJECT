@@ -74,7 +74,7 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
     event.preventDefault()
     if (busy) return
     const format = new FormData(form).get('saveFormat') as Format
-    const filename = safeName(name.value,format)
+    const filename = safeName(name.value,format,pl.fallbackName)
     const editor = current()
     const saved = snapshot()
     const content = saved.content
