@@ -1,6 +1,6 @@
 # Architecture 1.0 — Six Core System
 
-Статус: шість логічних ядер погоджено власником 2026-12-13. Деталі контрактів — проєктна база для наступного погодження. Клієнтський стек прототипу обрано (TECH_STACK.md); у dev/editor-prototype є 0.1.11. Контракти не вважаються повністю реалізованими.
+Статус: шість логічних ядер погоджено власником 2026-12-13. Деталі контрактів — проєктна база для наступного погодження. Клієнтський стек прототипу обрано (TECH_STACK.md); у dev/editor-prototype є 0.1.16. Контракти не вважаються повністю реалізованими.
 
 ## Структура
 
@@ -32,5 +32,8 @@
 ## Подальша специфікація
 [Контракти ядер](CORE_DESIGN.md) — проєктні межі, сценарії та критерії. [Technical Foundation](TECHNICAL_FOUNDATION.md) — план і відкриті технологічні рішення. Зміни концепції погоджувати й фіксувати у DECISIONS.
 
-## Фактичні межі 0.1.11
+## Історичні межі 0.1.11
 System: system.ts; Editor: editor.ts, typing.ts; Interface: interface.ts, palette.ts, fonts.ts, workspace.ts, locale.ts, styles.css; Document: document.ts, word.ts та файлові операції в save.ts/system.ts. save.ts також містить UI діалогу. Storage відсутній. Не вводити додаткові ядра; поступово винести життєвий цикл, типізовані результати збереження та контракти ревізій. Візуальна ширина не входить у модель документа. Деталі: management/AUDIT-2026-12-14.md.
+
+## Фактичне доповнення 0.1.16
+Storage: storage.ts/revision.ts, IndexedDB і аварійний журнал; Document: lifecycle.ts, file-save.ts, word-import.ts, pdf.ts; Editor: paragraph.ts, paragraph-values.ts; Interface: paragraph-ui.ts, font-size.ts, help.ts. Контракти не повністю розділені. Management Core ще не реалізований; запропоновані підмодулі див. MANAGEMENT_DESIGN.md, це не нові незалежні процеси й не заміна Six Core System. Один канал стабільних випусків, окремі службовий і публічний інтерфейси; клієнтський документ не синхронізується із сервером за замовчуванням.
