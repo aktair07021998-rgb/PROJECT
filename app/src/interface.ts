@@ -17,7 +17,7 @@ export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><span class="version">${appVersion} • PROTOTYP</span></div>
+      <div class="top"><strong>${pl.title}</strong><div class="version-tools"><span class="version">${appVersion} • PROTOTYP</span><button id="systemOpen" type="button" aria-label="${pl.systemTitle}" title="${pl.systemTitle}">⚙</button></div></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button" title="${pl.openHint}">${pl.open}</button>
@@ -40,7 +40,7 @@ export function mount(root: HTMLElement) {
       <p class="warning">${pl.warning}</p>
     </header>
     <main>${workspaceMarkup()}</main>
-    <footer id="infoBar"><div id="status" role="status">${pl.ready}</div><div class="info-states"><span id="wordCount" aria-label="${pl.countHint}"></span><span id="fileState" aria-live="polite"></span><span id="draftStatus" role="status"></span><button id="helpOpen" type="button" title="${pl.helpTitle}" aria-label="${pl.helpTitle}">?</button></div></footer>${saveMarkup()}${pageMarkup()}${findMarkup()}${sizeMarkup()}${helpMarkup()}${paragraphMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
+    <footer id="infoBar"><div id="status" role="status">${pl.ready}</div><div class="info-states"><span id="wordCount" aria-label="${pl.countHint}"></span><span id="fileState" aria-live="polite"></span><span id="draftStatus" role="status"></span><button id="helpOpen" type="button" title="${pl.helpTitle}" aria-label="${pl.helpTitle}">?</button></div></footer>${systemMarkup()}${saveMarkup()}${pageMarkup()}${findMarkup()}${sizeMarkup()}${helpMarkup()}${paragraphMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
 }
 export function element<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -146,8 +146,12 @@ export function renderCount(editor:Editor){
   let value=countCache.get(editor)
   if(value?.doc!==editor.state.doc){
     const text=editor.getText({blockSeparator:'\n'})
-    const words=(text.match(/[\p{L}\p{N}\p{M}]+(?:[-’'][\p{L}\p{N}\p{M}]+)*/gu)||[]).length
-    value={doc:editor.state.doc,label:pl.words+': '+words+' · '+pl.characters+': '+Array.from(text).length}
+    let words=0,characters=text.length
+    const pattern=/[\p{L}\p{N}\p{M}]+(?:[-’'][\p{L}\p{N}\p{M}]+)*/gu
+    while(pattern.exec(text))words++
+    // Unicode code points без масиву всіх символів.
+    for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);if(c>=0xd800&&c<=0xdbff&&i+1<text.length){const next=text.charCodeAt(i+1);if(next>=0xdc00&&next<=0xdfff){characters--;i++}}}
+    value={doc:editor.state.doc,label:pl.words+': '+words+' · '+pl.characters+': '+characters}
     countCache.set(editor,value)
   }
   if(target.textContent!==value.label)target.textContent=value.label
@@ -199,4 +203,39 @@ function bindFind(current:()=>Editor){
    e.preventDefault();open(e.key.toLowerCase()==='h')
   }
  })
+}
+
+export type SystemView={summary:string;modules:readonly [string,string][];metrics:readonly [string,string][];events:readonly string[]}
+function systemMarkup(){
+ return `<dialog id="systemDialog" aria-labelledby="systemTitle"><h2 id="systemTitle">${pl.systemTitle}</h2><p class="paragraph-note">${pl.systemNote}</p><p id="systemSummary" role="status"></p><h3>${pl.systemModules}</h3><dl id="systemModules"></dl><h3>${pl.systemPerformance}</h3><dl id="systemMetrics"></dl><details><summary>${pl.systemJournal}</summary><p class="paragraph-note">${pl.systemJournalNote}</p><ol id="systemEvents"></ol><button id="systemClear" type="button">${pl.systemClear}</button></details><p id="systemCheck" role="status"></p><div class="save-actions system-actions"><button type="button" id="systemRefresh">${pl.systemRefresh}</button><button type="button" id="systemRun">${pl.systemRun}</button><button type="button" id="systemClose">${pl.close}</button></div></dialog>`
+}
+export function bindSystemCenter(read:()=>SystemView,check:()=>Promise<string>,clear:()=>void){
+ const d=element<HTMLDialogElement>('systemDialog'),run=element<HTMLButtonElement>('systemRun'),status=element('systemCheck')
+ let generation=0
+ function rows(id:string,values:readonly [string,string][]){
+  const list=element(id),fragment=document.createDocumentFragment()
+  for(const [name,value] of values){const term=document.createElement('dt'),desc=document.createElement('dd');term.textContent=name;desc.textContent=value;fragment.append(term,desc)}
+  list.replaceChildren(fragment)
+ }
+ function render(){
+  if(!d.open)return
+  const view=read()
+  element('systemSummary').textContent=view.summary
+  rows('systemModules',view.modules);rows('systemMetrics',view.metrics)
+  const list=element('systemEvents'),fragment=document.createDocumentFragment()
+  for(const event of view.events.length?view.events:[pl.systemNoEvents]){const li=document.createElement('li');li.textContent=event;fragment.append(li)}
+  list.replaceChildren(fragment)
+ }
+ element('systemOpen').onclick=()=>{generation++;run.disabled=false;status.textContent='';d.showModal();render()}
+ element('systemRefresh').onclick=render
+ element('systemClear').onclick=()=>{clear();render()}
+ element('systemClose').onclick=()=>d.close()
+ d.addEventListener('close',()=>{generation++;run.disabled=false})
+ run.onclick=async()=>{
+  if(run.disabled)return
+  const ticket=++generation;run.disabled=true;status.textContent=pl.systemChecking
+  try{const result=await check();if(d.open&&ticket===generation){status.textContent=result;render()}}
+  catch{if(d.open&&ticket===generation){status.textContent=pl.systemCheckFailed;render()}}
+  finally{if(ticket===generation)run.disabled=false}
+ }
 }

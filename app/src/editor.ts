@@ -24,7 +24,6 @@ export function createEditor(element: HTMLElement, onChange: () => void, onState
     content: initialContent,
     editorProps: { attributes: { role: 'textbox', 'aria-label': pl.document, 'aria-multiline': 'true', spellcheck: 'true', lang: 'pl' } },
     onUpdate: onChange,
-    onSelectionUpdate: onState,
     onTransaction: onState,
   })
 }

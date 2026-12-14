@@ -3,7 +3,7 @@ import { paragraphValues } from './paragraph-values'
 import type { JSONContent } from '@tiptap/core'
 import pdfMake from 'pdfmake/build/pdfmake'
 import fonts from 'pdfmake/build/vfs_fonts'
-pdfMake.addVirtualFileSystem(fonts)
+let fontsReady=false
 type PdfItem = Record<string, unknown>
 const color = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined
 function inline(nodes: JSONContent[]=[]): PdfItem[] {
@@ -29,7 +29,7 @@ export function pdfBlob(content: JSONContent,title: string,page:PageSettings=def
   const definition={pageSize:{width:mmToPt(width),height:mmToPt(height)},pageMargins:[page.left,page.top,page.right,page.bottom].map(mmToPt),info:{title},defaultStyle:{font:'Roboto',fontSize:14,lineHeight:1.3},content:(content.content||[]).map(n=>block(n))}
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error('PDF generation timeout')),30000)
-    try {pdfMake.createPdf(definition).getBlob((blob:Blob)=>{clearTimeout(timer);resolve(blob)})}
+    try {if(!fontsReady){pdfMake.addVirtualFileSystem(fonts);fontsReady=true};pdfMake.createPdf(definition).getBlob((blob:Blob)=>{clearTimeout(timer);resolve(blob)})}
     catch(e){clearTimeout(timer);reject(e)}
   })
 }

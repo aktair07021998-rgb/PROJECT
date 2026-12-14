@@ -22,7 +22,7 @@ export function saveMarkup() {
   </form></dialog>`
 }
 
-export function bindSave(current: () => Editor, title: () => string, report: (message:string) => void, snapshot: () => Snapshot, confirmed: (s:Snapshot,format:Format) => void, onClose: () => void) {
+export function bindSave(current: () => Editor, title: () => string, report: (message:string) => void, snapshot: () => Snapshot, confirmed: (s:Snapshot,format:Format) => void, onClose: () => void, failure: (code:'file')=>void = ()=>{}) {
   const dialog = document.getElementById('saveDialog') as HTMLDialogElement
   const form = document.getElementById('saveForm') as HTMLFormElement
   const name = document.getElementById('saveName') as HTMLInputElement
@@ -78,7 +78,7 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
     const editor = current()
     const saved = snapshot()
     const content = saved.content
-    const text = editor.getText({blockSeparator:'\n'})
+    const text = format==='txt' ? editor.getText({blockSeparator:'\n'}) : ''
     resetFallback()
     busy = true
     button.disabled = true
@@ -90,7 +90,7 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
       const result = await saveFile(filename,format,() => format === 'docx' ? wordBlob(content,saved.page) : format === 'pdf' ? pdfBlob(content,filename.replace(/\.pdf$/i,''),saved.page) : Promise.resolve(new Blob([text],{type:'text/plain;charset=utf-8'})), offer)
       if (result === 'saved') { report(pl.savedFile); confirmed(saved,format); dialog.close() }
       if (result === 'canceled') { fallback.hidden = false; notice.textContent = pl.saveCanceled }
-    } catch (e) { if (!canceled(e)) { fallback.hidden = false; notice.textContent = pl.saveError; report(pl.saveError) } }
+    } catch (e) { if (!canceled(e)) { fallback.hidden = false; notice.textContent = pl.saveError; report(pl.saveError); failure('file') } }
     finally { busy = false; button.disabled = false; confirm.disabled = false; cancel.disabled = false; name.disabled = false; for (const input of form.querySelectorAll<HTMLInputElement>('input[type=radio]')) input.disabled = false }
   }
 }
@@ -98,7 +98,7 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
 export function pageMarkup(){
  return `<dialog id="pageDialog" aria-labelledby="pageTitle"><form id="pageForm"><h2 id="pageTitle">${pl.pageTitle}</h2><p class="paragraph-note">${pl.pageHint}</p><label class="save-field">${pl.pageSize}<select id="pageSize"><option>A4</option><option>A5</option><option value="LETTER">Letter</option></select></label><fieldset><legend>${pl.pageMargins}</legend><div class="page-margins">${pageEdges.map(k=>`<label class="save-field">${pl.pageEdge[k]}<input id="page-${k}" inputmode="decimal" maxlength="5"></label>`).join('')}</div></fieldset><p id="pageError" role="alert" hidden>${pl.pageError}</p><div class="save-actions page-actions"><button type="button" id="pageReset">${pl.paragraphReset}</button><button type="button" id="pageCancel">${pl.cancel}</button><button type="submit" class="primary" id="pageApply">${pl.applyColor}</button><button type="button" id="pagePreview">${pl.pagePreview}</button><button type="button" id="pagePrint">${pl.pagePrint}</button></div></form></dialog><dialog id="previewDialog" aria-labelledby="previewTitle"><h2 id="previewTitle">${pl.pagePreview}</h2><p class="paragraph-note">${pl.pagePreviewNote}</p><p id="previewStatus" role="status"></p><iframe id="previewFrame" title="${pl.pagePreview}" hidden></iframe><div class="save-actions"><a id="previewLink" class="save-download" target="_blank" rel="noopener noreferrer" hidden>${pl.pageOpenPDF}</a><button type="button" id="previewClose">${pl.close}</button></div></dialog>`
 }
-export function bindPageTools(current:()=>PageSettings,apply:(page:PageSettings)=>void,snapshot:()=>Snapshot,report:(s:string)=>void){
+export function bindPageTools(current:()=>PageSettings,apply:(page:PageSettings)=>void,snapshot:()=>Snapshot,report:(s:string)=>void,failure:(code:'preview'|'print')=>void=()=>{}){
  const el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T
  const d=el<HTMLDialogElement>('pageDialog'),form=el<HTMLFormElement>('pageForm'),preview=el<HTMLDialogElement>('previewDialog'),size=el<HTMLSelectElement>('pageSize'),error=el('pageError')
  const fields=Object.fromEntries(pageEdges.map(k=>[k,el<HTMLInputElement>('page-'+k)])) as Record<typeof pageEdges[number],HTMLInputElement>
@@ -126,14 +126,14 @@ export function bindPageTools(current:()=>PageSettings,apply:(page:PageSettings)
    const blob=await pdfBlob(s.content,s.title,s.page)
    if(ticket!==serial||!preview.open)return
    url=URL.createObjectURL(blob);frame.src=url;frame.hidden=false;link.href=url;link.hidden=false;status.textContent=''
-  }catch{if(ticket===serial)status.textContent=pl.pagePreviewError}
+  }catch{failure('preview');if(ticket===serial)status.textContent=pl.pagePreviewError}
  }
  const style=document.createElement('style');style.id='printPageRules';document.head.append(style)
  el('pagePrint').onclick=()=>{
   const page=commit();if(!page)return
   const [w,h]=pageSizes[page.size]
   style.textContent='@page{size:'+w+'mm '+h+'mm;margin:'+pageEdges.map(k=>page[k]+'mm').join(' ')+'}'
-  try{window.print();report(pl.pagePrintOpened)}catch{report(pl.pagePrintError)}
+  try{window.print();report(pl.pagePrintOpened)}catch{report(pl.pagePrintError);failure('print')}
  }
  // Ctrl+P also uses current document geometry, not only the dedicated button.
  window.addEventListener('beforeprint',()=>{const page=current(),[w,h]=pageSizes[page.size];style.textContent='@page{size:'+w+'mm '+h+'mm;margin:'+pageEdges.map(k=>page[k]+'mm').join(' ')+'}'})

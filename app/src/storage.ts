@@ -120,6 +120,16 @@ export class DraftStore{
     this.queue=result.catch(()=>{})
     return result
   }
+  // Без запису і без читання текстів документів; викликається лише вручну.
+  status(){return {database:!!this.db,writable:this.writable,journal:this.journalEnabled}}
+  async probe():Promise<boolean>{
+    const db=this.db
+    if(!db||!this.writable)return false
+    await this.queue
+    if(db!==this.db||!this.writable)return false
+    const head=await request(db.transaction('meta','readonly').objectStore('meta').get('head')) as Head|undefined
+    return (head?.token||'')===this.token
+  }
   async list():Promise<Snapshot[]>{
     if(!this.db)throw new Error('Storage unavailable')
     await this.queue

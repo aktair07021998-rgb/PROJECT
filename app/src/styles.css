@@ -257,3 +257,11 @@ main{padding-bottom:0!important}}
 @media print{html,body,#app,main,.workspace,.paper-track,.paper-shell,.paper,.tiptap{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important;background:white!important;color:#202124;box-shadow:none!important;border:0!important}dialog,header,footer,.workspace-tools,.paper-grip{display:none!important}.find-current{background:transparent!important;color:inherit!important}}
 
 @media(min-width:700px){#findDialog{position:fixed;inset:12px 12px auto auto;margin:0}}
+
+.version-tools{display:flex;align-items:center;gap:7px}.version-tools #systemOpen{width:36px;min-height:36px;padding:2px;font-size:21px;line-height:1}
+#systemDialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:#202328;color:#eef0f3;border:1px solid #525964;border-radius:12px;padding:18px}
+#systemDialog::backdrop{background:#0009}#systemDialog h2{font-size:20px;margin:0 0 8px}#systemDialog h3{font-size:15px;margin:12px 0 6px}
+#systemDialog dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;font-size:13px;margin:0}#systemDialog dd{margin:0;text-align:right;overflow-wrap:anywhere;color:#c7cdd6}
+#systemDialog details{margin-top:12px;border-top:1px solid #434850;padding-top:10px}#systemDialog summary{cursor:pointer}#systemEvents{font-size:12px;max-height:160px;overflow:auto;padding-left:22px}
+.system-actions{flex-wrap:wrap;gap:6px}.system-actions button{flex:1 1 auto;min-height:44px;font-size:14px}
+@media(max-width:600px){.version-tools #systemOpen{width:44px;min-height:44px}}
