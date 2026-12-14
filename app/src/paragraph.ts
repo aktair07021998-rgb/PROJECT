@@ -47,7 +47,7 @@ export function clearParagraphAndMarks(editor:Editor){
  const {selection}=editor.state,tr=editor.state.tr
  if(!selection.empty)tr.removeMark(selection.from,selection.to)
  for(const {node,pos} of selectedParagraphs(editor)){
-  const attrs={...node.attrs,textAlign:null}
+  const attrs:Record<string,unknown>={...node.attrs,textAlign:null}
   for(const key of paragraphKeys)attrs[key]=null
   if(JSON.stringify(attrs)!==JSON.stringify(node.attrs))tr.setNodeMarkup(pos,undefined,attrs)
  }
