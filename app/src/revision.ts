@@ -1,6 +1,7 @@
+import { parsePage, defaultPage, type PageSettings } from './document'
 import { paragraphKeys,paragraphNumber } from './paragraph-values'
 import type { JSONContent } from '@tiptap/core'
-export type Snapshot = { schemaVersion: 2; id: string; revision: number; title: string; content: JSONContent; savedRevision: number; createdAt: number; updatedAt: number }
+export type Snapshot = { schemaVersion: 2; id: string; revision: number; title: string; content: JSONContent; savedRevision: number; createdAt: number; updatedAt: number; page?: PageSettings }
 export const uniqueId = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)
 // Валідація оболонки та допустимого дерева перед передачею редактору.
 export function parseSnapshot(raw: unknown): Snapshot {
@@ -22,7 +23,7 @@ export function parseSnapshot(raw: unknown): Snapshot {
   if(content.type!=='doc'||!content.content?.length)throw new Error('Invalid document')
   const now=Date.now()
   if(s.schemaVersion===2&&(!Number.isFinite(s.createdAt)||!Number.isFinite(s.updatedAt)))throw new Error('Invalid dates')
-  return {schemaVersion:2,id:s.id,revision:Number(s.revision),savedRevision:Number(s.savedRevision),title:s.title,content,createdAt:s.schemaVersion===2?Number(s.createdAt):now,updatedAt:s.schemaVersion===2?Number(s.updatedAt):now}
+  return {schemaVersion:2,id:s.id,revision:Number(s.revision),savedRevision:Number(s.savedRevision),title:s.title,content,page:parsePage(s.page),createdAt:s.schemaVersion===2?Number(s.createdAt):now,updatedAt:s.schemaVersion===2?Number(s.updatedAt):now}
 }
 export class Revision {
   id:string=uniqueId()
@@ -32,7 +33,7 @@ export class Revision {
   updatedAt=this.createdAt
   get dirty(){return this.revision!==this.savedRevision}
   change(){this.revision++;this.updatedAt=Date.now()}
-  snapshot(title:string,content:JSONContent):Snapshot{return {schemaVersion:2,id:this.id,revision:this.revision,title,content,savedRevision:this.savedRevision,createdAt:this.createdAt,updatedAt:this.updatedAt}}
+  snapshot(title:string,content:JSONContent,page:PageSettings=defaultPage()):Snapshot{return {schemaVersion:2,id:this.id,revision:this.revision,title,content,page:{...page},savedRevision:this.savedRevision,createdAt:this.createdAt,updatedAt:this.updatedAt}}
   confirm(s:Snapshot){if(s.id!==this.id||s.revision!==this.revision)return false;this.savedRevision=s.revision;return true}
   restore(s:Snapshot){this.id=s.id;this.revision=s.revision;this.savedRevision=s.savedRevision;this.createdAt=s.createdAt;this.updatedAt=s.updatedAt}
 }

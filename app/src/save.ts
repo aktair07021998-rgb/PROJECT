@@ -87,7 +87,7 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
     name.disabled = true
     for (const input of form.querySelectorAll<HTMLInputElement>('input[type=radio]')) input.disabled = true
     try {
-      const result = await saveFile(filename,format,() => format === 'docx' ? wordBlob(content) : format === 'pdf' ? pdfBlob(content,filename.replace(/\.pdf$/i,'')) : Promise.resolve(new Blob([text],{type:'text/plain;charset=utf-8'})), offer)
+      const result = await saveFile(filename,format,() => format === 'docx' ? wordBlob(content,saved.page) : format === 'pdf' ? pdfBlob(content,filename.replace(/\.pdf$/i,''),saved.page) : Promise.resolve(new Blob([text],{type:'text/plain;charset=utf-8'})), offer)
       if (result === 'saved') { report(pl.savedFile); confirmed(saved,format); dialog.close() }
       if (result === 'canceled') { fallback.hidden = false; notice.textContent = pl.saveCanceled }
     } catch (e) { if (!canceled(e)) { fallback.hidden = false; notice.textContent = pl.saveError; report(pl.saveError) } }

@@ -1,3 +1,4 @@
+import { defaultPage, parsePage, pageSizes, pageEdges, mmToTwip, type PageSize, type PageSettings } from './document'
 import { paragraphNumber,type ParagraphKey } from './paragraph-values'
 import { unzipSync, strFromU8 } from 'fflate'
 import type { JSONContent } from '@tiptap/core'
@@ -8,7 +9,7 @@ const val=(e:Element|undefined,k='val')=>e?.getAttributeNS(W,k)||''
 const hex=(s:string)=>/^[a-f0-9]{6}$/i.test(s)?'#'+s.toLowerCase():undefined
 const on=(e:Element|undefined)=>!!e&&!['0','false','off','none'].includes(val(e))
 const highlight:Record<string,string>={yellow:'#ffff00',green:'#00ff00',cyan:'#00ffff',magenta:'#ff00ff',blue:'#0000ff',red:'#ff0000',black:'#000000',white:'#ffffff',darkBlue:'#000080',darkCyan:'#008080',darkGreen:'#008000',darkMagenta:'#800080',darkRed:'#800000',darkYellow:'#808000',darkGray:'#808080',lightGray:'#c0c0c0'}
-export async function importWord(file:File):Promise<{content:JSONContent;limited:boolean}> {
+export async function importWord(file:File):Promise<{content:JSONContent;limited:boolean;page:PageSettings}> {
   if(file.size>5*1024*1024)throw new Error('large')
   let total=0
   const selected=new Set<string>()
@@ -126,5 +127,20 @@ export async function importWord(file:File):Promise<{content:JSONContent;limited
   }
   // Непідтримувані частини оформлення не обіцяємо відтворити.
   if(Array.from(body.getElementsByTagNameNS(W,'sectPr')).some(s=>children(s,'headerReference').length||children(s,'footerReference').length))limited=true
-  return {content:{type:'doc',content:output.length?output:[{type:'paragraph'}]},limited}
+  const sections=Array.from(body.getElementsByTagNameNS(W,'sectPr'))
+  let page=defaultPage()
+  if(sections.length>1)limited=true
+  const section=sections.at(-1),size=child(section,'pgSz'),margins=child(section,'pgMar')
+  if(size){
+    const match=(Object.keys(pageSizes) as PageSize[]).find(k=>Math.abs(Number(val(size,'w'))-mmToTwip(pageSizes[k][0]))<=2&&Math.abs(Number(val(size,'h'))-mmToTwip(pageSizes[k][1]))<=2)
+    if(match)page.size=match;else limited=true
+  }
+  if(margins)for(const edge of pageEdges){
+    const raw=val(margins,edge)
+    if(!raw)continue
+    const mm=Math.round(Number(raw)*25.4/1440*10)/10
+    if(Number.isFinite(mm)&&mm>=5&&mm<=40)page[edge]=mm;else limited=true
+  }
+  page=parsePage(page)
+  return {content:{type:'doc',content:output.length?output:[{type:'paragraph'}]},limited,page}
 }

@@ -1,4 +1,4 @@
-import { paperInk } from './document'
+import { paperInk, defaultPage, mmToPt, pageSizes, type PageSettings } from './document'
 import { paragraphValues } from './paragraph-values'
 import type { JSONContent } from '@tiptap/core'
 import pdfMake from 'pdfmake/build/pdfmake'
@@ -24,8 +24,9 @@ function block(n: JSONContent,inList=false): PdfItem {
   const p=paragraphValues(n.attrs)
   return {text:inline(n.content),lineHeight:p.lineHeight,leadingIndent:inList?0:p.indentFirst,alignment:['left','center','right','justify'].includes(n.attrs?.textAlign)?n.attrs?.textAlign:'left',margin:[inList?0:p.indentLeft,p.spaceBefore,inList?0:p.indentRight,p.spaceAfter]}
 }
-export function pdfBlob(content: JSONContent,title: string): Promise<Blob> {
-  const definition={pageSize:'A4',pageMargins:[56.7,56.7,56.7,56.7],info:{title},defaultStyle:{font:'Roboto',fontSize:14,lineHeight:1.3},content:(content.content||[]).map(n=>block(n))}
+export function pdfBlob(content: JSONContent,title: string,page:PageSettings=defaultPage()): Promise<Blob> {
+  const [width,height]=pageSizes[page.size]
+  const definition={pageSize:{width:mmToPt(width),height:mmToPt(height)},pageMargins:[page.left,page.top,page.right,page.bottom].map(mmToPt),info:{title},defaultStyle:{font:'Roboto',fontSize:14,lineHeight:1.3},content:(content.content||[]).map(n=>block(n))}
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error('PDF generation timeout')),30000)
     try {pdfMake.createPdf(definition).getBlob((blob:Blob)=>{clearTimeout(timer);resolve(blob)})}

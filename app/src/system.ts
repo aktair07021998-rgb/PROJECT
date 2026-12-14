@@ -1,12 +1,12 @@
 import type { Editor, JSONContent } from '@tiptap/core'
 import { createEditor } from './editor'
-import { plainDocument } from './document'
-import { bindSave } from './save'
+import { plainDocument, samePage, type PageSettings } from './document'
+import { bindSave, bindPageTools } from './save'
 import { importWord } from './word-import'
 import { type Snapshot } from './revision'
 import { DraftStore } from './storage'
 import { DocumentSession } from './lifecycle'
-import { mount, element, bindFormatting, renderFormatting } from './interface'
+import { mount, element, bindFormatting, renderFormatting, renderCount } from './interface'
 import { pl } from './locale'
 
 export async function start(){
@@ -41,16 +41,17 @@ export async function start(){
       if(timer!==undefined)clearTimeout(timer)
       timer=window.setTimeout(()=>void flush(),650)
     }
-    const onState=()=>{if(active&&!active.isDestroyed)renderFormatting(active)}
+    const onState=()=>{if(active&&!active.isDestroyed){renderFormatting(active);renderCount(active)}}
     active=createEditor(element('editor'),changed,onState)
     if(recovered){
       try{session.validate(active,recovered.content);session.restore(recovered);name.value=recovered.title;active.destroy();active=createEditor(element('editor'),changed,onState,recovered.content);localSaved=!warning;status.textContent=pl.recovered;draft.textContent=warning?pl.recoveryWarning:pl.draftSaved}
       catch{warning=true;storageAvailable=false;recovered=null;session.reset();name.value=pl.untitled;if(active.isDestroyed)active=createEditor(element('editor'),changed,onState)}
     }
     if(warning)draft.textContent=pl.recoveryWarning
-    bindFormatting(()=>active);renderFormatting(active);state()
+    bindFormatting(()=>active);renderFormatting(active);renderCount(active);state()
+    bindPageTools(()=>session.page,page=>{if(!samePage(session.page,page)){session.page=page;changed()}},snapshot,message=>{status.textContent=message})
     name.addEventListener('input',changed)
-    async function replace(content:JSONContent,title:string,restored?:Snapshot){
+    async function replace(content:JSONContent,title:string,restored?:Snapshot,page?:PageSettings){
       if(switching)return
       try{session.validate(active,content)}catch{status.textContent=pl.openError;return}
       switching=true
@@ -60,10 +61,10 @@ export async function start(){
       if(session.dirty||localSaved)await flush()
       if(session.generation!==before){switching=false;status.textContent=pl.changedDuringSwitch;return}
       sequence++;active.destroy()
-      if(restored)session.restore(restored);else session.reset()
+      if(restored)session.restore(restored);else session.reset(page)
       name.value=title;active=createEditor(element('editor'),changed,onState,content)
       localSaved=false;status.textContent=restored?pl.recovered:pl.ready;state()
-      renderFormatting(active);active.commands.focus();switching=false;void flush()
+      renderFormatting(active);renderCount(active);active.commands.focus();switching=false;void flush()
     }
     function requestReplace(action:()=>void){
       if(switching)return
@@ -84,11 +85,11 @@ export async function start(){
       if(selected.size>(word?5:1)*1024*1024){status.textContent=pl.tooLarge;return}
       const before=session.generation
       try{
-        const result=word?await importWord(selected):{content:plainDocument(await selected.text()),limited:false}
+        const result=word?await importWord(selected):{content:plainDocument(await selected.text()),limited:false,page:undefined}
         if(session.generation!==before)return
         session.validate(active,result.content)
         if(result.limited&&!window.confirm(pl.importLimited))return
-        requestReplace(()=>void replace(result.content,selected.name.replace(/\.(txt|docx)$/i,'').slice(0,100)))
+        requestReplace(()=>void replace(result.content,selected.name.replace(/\.(txt|docx)$/i,'').slice(0,100),undefined,result.page))
       }catch(e){status.textContent=e instanceof Error&&e.message==='unsupported'?pl.unsupportedWord:pl.openError}
     }
     element('recoveryClose').onclick=()=>recoveryDialog.close()

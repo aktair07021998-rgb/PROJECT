@@ -1,5 +1,5 @@
 import { paragraphValues,twips } from './paragraph-values'
-import { paperInk } from './document'
+import { paperInk, defaultPage, mmToTwip, pageSizes, type PageSettings } from './document'
 import type { JSONContent } from '@tiptap/core'
 import { Document, Paragraph, TextRun, Packer, AlignmentType, LevelFormat, ShadingType, type IParagraphOptions, type IRunOptions } from 'docx'
 
@@ -27,7 +27,7 @@ function runs(nodes: JSONContent[] = []): TextRun[] {
   })
 }
 
-export function wordBlob(content: JSONContent): Promise<Blob> {
+export function wordBlob(content: JSONContent,page:PageSettings=defaultPage()): Promise<Blob> {
   const paragraphs: Paragraph[] = []
   const configs: { reference: string; levels: { level: number; format: typeof LevelFormat.DECIMAL | typeof LevelFormat.BULLET; text: string; alignment: typeof AlignmentType.LEFT; start: number; style: {paragraph: {indent: {left:number;hanging:number}}} }[] }[] = []
   let serial = 0
@@ -62,9 +62,10 @@ export function wordBlob(content: JSONContent): Promise<Blob> {
     for (const child of node.content || []) visit(child,list,continuation)
   }
   visit(content)
+  const [width,height]=pageSizes[page.size]
   const doc = new Document({
     numbering: {config:configs},
-    sections: [{properties:{page:{size:{width:11906,height:16838},margin:{top:1134,bottom:1134,left:1134,right:1134}}},children:paragraphs.length ? paragraphs : [new Paragraph('')]}],
+    sections: [{properties:{page:{size:{width:mmToTwip(width),height:mmToTwip(height)},margin:{top:mmToTwip(page.top),bottom:mmToTwip(page.bottom),left:mmToTwip(page.left),right:mmToTwip(page.right)}}},children:paragraphs.length ? paragraphs : [new Paragraph('')]}],
   })
   return Packer.toBlob(doc)
 }
