@@ -234,3 +234,50 @@ test('Компактні інструменти пошуку та сторінк
  await expect(page.locator('#pageSize')).toBeVisible()
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
+
+test('Системний центр: компактність, ручна перевірка без запису, відкладені показники',async({page})=>{
+ await page.setViewportSize({width:320,height:640})
+ await page.addInitScript(()=>{
+  const original=IDBDatabase.prototype.transaction
+  ;(window as any).probes=0
+  IDBDatabase.prototype.transaction=function(...args:Parameters<typeof original>){
+   if(args[0]==='meta'&&args[1]==='readonly')(window as any).probes++
+   return original.apply(this,args)
+  }
+ })
+ await page.goto('/')
+ await expect(page.locator('#systemOpen')).toBeVisible()
+ await expect(page.locator('#systemDialog')).toBeHidden()
+ expect(await page.evaluate(()=>(window as any).probes)).toBe(0)
+ await page.locator('.tiptap').fill('Prywatny dokument')
+ await expect(page.locator('#draftStatus')).toContainText('Kopia robocza zapisana')
+ await page.locator('#systemOpen').click()
+ await expect(page.locator('#systemModules')).toContainText('Management Core')
+ await expect(page.locator('#systemModules')).toContainText('Jeszcze nie wdrożony')
+ await expect(page.locator('#systemMetrics')).toContainText(/\d+ ms/)
+ expect(await page.evaluate(()=>(window as any).probes)).toBe(0)
+ await page.locator('#systemRun').click()
+ await expect(page.locator('#systemCheck')).toContainText('zakończona pomyślnie')
+ expect(await page.evaluate(()=>(window as any).probes)).toBe(1)
+ await page.locator('#systemRefresh').click()
+ expect(await page.evaluate(()=>(window as any).probes)).toBe(1)
+ await expect(page.locator('#systemDialog')).not.toContainText('Prywatny dokument')
+ expect((await page.locator('#systemDialog').boundingBox())!.width).toBeLessThanOrEqual(320)
+ await page.locator('#systemClose').click()
+ await expect(page.locator('.tiptap')).toHaveText('Prywatny dokument')
+ await expect(page.locator('#draftStatus')).toContainText('Kopia robocza zapisana')
+})
+test('Журнал: тільки коди, обмеження 32, об’єднання повторів, очищення',async({page})=>{
+ await page.goto('/')
+ await page.evaluate(()=>{
+  for(let i=0;i<40;i++)window.dispatchEvent(i%2?new ErrorEvent('error',{message:'TAJNA TREŚĆ'}):new Event('unhandledrejection'))
+  window.dispatchEvent(new ErrorEvent('error',{message:'TAJNA TREŚĆ'}))
+ })
+ await page.locator('#systemOpen').click()
+ await page.locator('#systemDialog summary').click()
+ await expect(page.locator('#systemEvents li')).toHaveCount(32)
+ await expect(page.locator('#systemEvents li').first()).toContainText('×2')
+ await expect(page.locator('#systemEvents')).not.toContainText('TAJNA')
+ await page.locator('#systemClear').click()
+ await expect(page.locator('#systemEvents')).toContainText('Brak zarejestrowanych')
+})

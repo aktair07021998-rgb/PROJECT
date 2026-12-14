@@ -30,16 +30,16 @@ jobs:
         run: npm run build
       - name: Package offline HTML
         run: node scripts/offline.mjs
-      - name: Prepare comparison baseline (cleanup only)
-        if: github.ref == 'refs/heads/dev/cleanup-1.0'
+      - name: Prepare comparison baseline (technical upgrade only)
+        if: github.ref == 'refs/heads/dev/technical-upgrade-0.1.19'
         run: |
           set -euo pipefail
-          git worktree add --detach "$RUNNER_TEMP/project-baseline" a0bef06789696a6cb6463de8632da5b61ac4ab8b
+          git worktree add --detach "$RUNNER_TEMP/project-baseline" c0e93d746b3045a61eb42a6fc665cc4ad3a6fcc9
           ln -s "$GITHUB_WORKSPACE/app/node_modules" "$RUNNER_TEMP/project-baseline/app/node_modules"
           cd "$RUNNER_TEMP/project-baseline/app"
           npm run build
           node scripts/offline.mjs
-          echo "PROJECT_BASELINE_HTML=$RUNNER_TEMP/project-baseline/app/dist/Editor-Prototype-0.1.16.html" >> "$GITHUB_ENV"
+          echo "PROJECT_BASELINE_HTML=$RUNNER_TEMP/project-baseline/app/dist/Editor-Prototype-0.1.18.html" >> "$GITHUB_ENV"
       - name: Verify transfer checker
         run: python3 ../tools/verify_transfer.py --self-test
       - name: Install Chromium

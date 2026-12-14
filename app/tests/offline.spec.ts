@@ -142,3 +142,15 @@ test('Офлайн: параметри сторінки зберігаються
  await expect(page.locator('#pageSize')).toHaveValue('A4')
  await expect(page.locator('#page-left')).toHaveValue('20')
 })
+
+test('Autonomiczny System Center offline: без мережі, Unicode count',async({page,context})=>{
+ await context.setOffline(true)
+ await page.goto(offlineUrl)
+ await page.locator('.tiptap').fill('Kot 🐈')
+ await expect(page.locator('#wordCount')).toHaveText('Słowa: 1 · Znaki: 5')
+ await page.locator('#systemOpen').click()
+ await expect(page.locator('#systemDialog')).toBeVisible()
+ await expect(page.locator('#systemMetrics')).toContainText('Uruchomienie')
+ await page.locator('#systemClose').click()
+ await expect(page.locator('.tiptap')).toHaveText('Kot 🐈')
+})
