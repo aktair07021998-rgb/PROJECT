@@ -28,16 +28,8 @@ export class DraftStore{
   private pending?:Journal
   private journalEnabled=true
   async read():Promise<Recovery>{
-    this.db=await openDB()
-    this.db.onversionchange=()=>{this.writable=false;this.db?.close()}
-    const tx=this.db.transaction(['documents','meta'],'readonly')
-    const head=await request(tx.objectStore('meta').get('head')) as Head|undefined
-    const row=head?await request(tx.objectStore('documents').get(head.id)) as Row|undefined:undefined
-    this.token=head?.token||''
-    let snapshot:Snapshot|null=null,warning=false
-    if(row){try{snapshot=parseSnapshot(row.latest)}catch{warning=true;try{snapshot=parseSnapshot(row.previous)}catch{this.writable=false}}}
-    else if(head){warning=true;this.writable=false}
-    let journal:Journal|undefined
+    let snapshot:Snapshot|null=null,warning=false,journal:Journal|undefined
+    // Читаємо аварійну копію навіть тоді, коли IndexedDB недоступна.
     try{
       this.raw=localStorage.getItem(JOURNAL)
       if(this.raw){
@@ -46,6 +38,24 @@ export class DraftStore{
         journal={...j,snapshot:parseSnapshot(j.snapshot)}
       }
     }catch{warning=true;this.journalEnabled=false}
+    let head:Head|undefined,row:Row|undefined
+    try{
+      this.db=await openDB()
+      this.db.onversionchange=()=>{this.writable=false;this.db?.close()}
+      const tx=this.db.transaction(['documents','meta'],'readonly')
+      head=await request(tx.objectStore('meta').get('head')) as Head|undefined
+      row=head?await request(tx.objectStore('documents').get(head.id)) as Row|undefined:undefined
+    }catch{
+      // Без підтвердженого head не можна довести актуальність або безпечно записувати.
+      // Дозволяємо явний експорт відновленого тексту, не перезаписуємо джерела.
+      this.writable=false;this.db?.close();this.db=undefined
+      if(journal)snapshot=journal.snapshot
+      else try{const raw=localStorage.getItem(LEGACY);if(raw)snapshot=parseSnapshot(JSON.parse(raw))}catch{}
+      return {snapshot,warning:true}
+    }
+    this.token=head?.token||''
+    if(row){try{snapshot=parseSnapshot(row.latest)}catch{warning=true;try{snapshot=parseSnapshot(row.previous)}catch{this.writable=false}}}
+    else if(head){warning=true;this.writable=false}
     if(journal&&this.writable){
       if(journal.token===this.token){this.clearJournal()}
       else if(journal.base===this.token){
@@ -95,7 +105,7 @@ export class DraftStore{
     const action=async()=>{
       if(!this.writable)throw new Error('Storage conflict')
       // Не замінюємо свіжіший аварійний знімок старим записом із черги.
-      const newerPending=this.pending && this.pending.snapshot.id===s.id && this.pending.snapshot.revision>s.revision
+      const newerPending=this.pending && this.pending.snapshot.id===s.id && (this.pending.snapshot.revision>s.revision || (this.pending.snapshot.revision===s.revision && this.pending.snapshot.savedRevision>s.savedRevision))
       const staged=!newerPending && this.stage(s)
       const j=staged?this.pending!:{base:this.token,token:uniqueId(),snapshot:s}
       await this.commit(j)

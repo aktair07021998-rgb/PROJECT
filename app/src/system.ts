@@ -12,7 +12,7 @@ import { pl } from './locale'
 export async function start(){
   const root=element('app')
   root.textContent=pl.loading
-  const store=new DraftStore(),session=new DocumentSession(store)
+  const store=new DraftStore(),session=new DocumentSession()
   let recovered:Snapshot|null=null,storageAvailable=true,warning=false
   try{const r=await store.read();recovered=r.snapshot;warning=r.warning}catch{storageAvailable=false;warning=true}
   try{

@@ -11,22 +11,27 @@ const highlight:Record<string,string>={yellow:'#ffff00',green:'#00ff00',cyan:'#0
 export async function importWord(file:File):Promise<{content:JSONContent;limited:boolean}> {
   if(file.size>5*1024*1024)throw new Error('large')
   let total=0
+  const selected=new Set<string>()
   const files=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:e=>{
     if(!['word/document.xml','word/styles.xml','word/numbering.xml'].includes(e.name))return false
-    total+=e.originalSize
+    if(selected.has(e.name)||!Number.isSafeInteger(e.originalSize)||e.originalSize<0)throw new Error('xml')
+    selected.add(e.name);total+=e.originalSize
     if(total>10*1024*1024)throw new Error('large')
     return true
   }})
-  function xml(name:string) {
+  // Також перевіряємо фактично розпаковані байти перед DOMParser.
+  if(Object.values(files).reduce((sum,bytes)=>sum+bytes.byteLength,0)>10*1024*1024)throw new Error('large')
+  function xml(name:string,root:string) {
     const bytes=files[name]
     if(!bytes)return undefined
     const text=strFromU8(bytes)
     if(/<!DOCTYPE|<!ENTITY/i.test(text))throw new Error('xml')
     const doc=new DOMParser().parseFromString(text,'application/xml')
     if(doc.getElementsByTagName('parsererror').length)throw new Error('xml')
+    if(doc.documentElement.namespaceURI!==W||doc.documentElement.localName!==root)throw new Error('xml')
     return doc.documentElement
   }
-  const doc=xml('word/document.xml'), styles=xml('word/styles.xml'), numbering=xml('word/numbering.xml')
+  const doc=xml('word/document.xml','document'), styles=xml('word/styles.xml','styles'), numbering=xml('word/numbering.xml','numbering')
   const body=child(doc,'body')
   if(!body)throw new Error('doc')
   // Не імпортуємо таблиці/зображення/поля мовчки: оригінал і активний документ не змінюються.
@@ -99,7 +104,9 @@ export async function importWord(file:File):Promise<{content:JSONContent;limited
     if(p.localName!=='p')throw new Error('unsupported')
     const para=paragraph(p)
     const pp=child(p,'pPr'),np=child(pp,'numPr')
-    const id=val(child(np,'numId')), level=Math.min(8,Number(val(child(np,'ilvl')))||0)
+    const id=val(child(np,'numId')), rawLevel=Number(val(child(np,'ilvl')))
+    const level=Number.isInteger(rawLevel)&&rawLevel>=0&&rawLevel<=8?rawLevel:0
+    if(id&&id!=='0'&&rawLevel!==level)limited=true
     if(!id||id==='0'){stack.length=0;output.push(para);continue}
     const def=children(abstract.get(nums.get(id)||''),'lvl').find(l=>Number(val(l,'ilvl'))===level)
     const fmt=val(child(def,'numFmt'))
@@ -118,6 +125,6 @@ export async function importWord(file:File):Promise<{content:JSONContent;limited
     stack.at(-1)!.node.content!.push({type:'listItem',content:[para]})
   }
   // Непідтримувані частини оформлення не обіцяємо відтворити.
-  if(children(body,'sectPr').some(s=>children(s,'headerReference').length||children(s,'footerReference').length))limited=true
+  if(Array.from(body.getElementsByTagNameNS(W,'sectPr')).some(s=>children(s,'headerReference').length||children(s,'footerReference').length))limited=true
   return {content:{type:'doc',content:output.length?output:[{type:'paragraph'}]},limited}
 }

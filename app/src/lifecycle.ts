@@ -1,11 +1,9 @@
 import type { Editor, JSONContent } from '@tiptap/core'
 import { Revision, type Snapshot } from './revision'
-import { DraftStore } from './storage'
 // Document Core: стан активного документа; Storage Core не знає про DOM.
 export class DocumentSession{
   revision=new Revision()
   generation=0
-  constructor(readonly store:DraftStore){}
   restore(s:Snapshot){this.revision.restore(s);this.generation++}
   reset(){this.revision=new Revision();this.generation++}
   change(){this.revision.change();this.generation++}

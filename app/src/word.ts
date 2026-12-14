@@ -1,5 +1,5 @@
 import { paragraphValues,twips } from './paragraph-values'
-import { paperInk } from './pdf'
+import { paperInk } from './document'
 import type { JSONContent } from '@tiptap/core'
 import { Document, Paragraph, TextRun, Packer, AlignmentType, LevelFormat, ShadingType, type IParagraphOptions, type IRunOptions } from 'docx'
 

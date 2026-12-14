@@ -6,7 +6,7 @@ export const uniqueId = () => globalThis.crypto?.randomUUID?.() || Date.now().to
 export function parseSnapshot(raw: unknown): Snapshot {
   if(!raw||typeof raw!=='object')throw new Error('Invalid snapshot')
   const s=raw as Record<string,unknown>
-  if(![1,2].includes(Number(s.schemaVersion))||typeof s.id!=='string'||!s.id||s.id.length>120||typeof s.title!=='string'||s.title.length>100||!Number.isSafeInteger(s.revision)||!Number.isSafeInteger(s.savedRevision)||Number(s.savedRevision)<0||Number(s.revision)<Number(s.savedRevision))throw new Error('Invalid snapshot')
+  if((s.schemaVersion!==1&&s.schemaVersion!==2)||typeof s.id!=='string'||!s.id||s.id.length>120||typeof s.title!=='string'||s.title.length>100||!Number.isSafeInteger(s.revision)||!Number.isSafeInteger(s.savedRevision)||Number(s.savedRevision)<0||Number(s.revision)<Number(s.savedRevision))throw new Error('Invalid snapshot')
   let count=0
   function node(n:unknown,depth:number):void{
     if(!n||typeof n!=='object'||depth>50||++count>100000)throw new Error('Invalid content')

@@ -89,8 +89,10 @@ def verify(root):
             errors.append("Invalid Git tree: " + str(exc))
         for a, b in (
             ("PROJECT/tools/verify_transfer.py", "verify_transfer.py"),
-            ("PROJECT/AI_CONTEXT.md", "handover/AI_CONTEXT.md"),
-            ("PROJECT/management/ROADMAP-MANAGEMENT.md", "handover/ROADMAP_95_130.md"),
+            ("PROJECT/AI_CONTEXT.md", "handover/AI_CONTEXT.md"),  # R3 legacy
+            ("PROJECT/START_HERE.md", "handover/START_HERE.md"),
+            ("PROJECT/management/ROADMAP-MANAGEMENT.md", "handover/ROADMAP_95_130.md"),  # R3 legacy
+            ("PROJECT/management/ROADMAP.md", "handover/ROADMAP.md"),
         ):
             if a in actual and b in actual and (root/a).read_bytes() != (root/b).read_bytes():
                 errors.append("Duplicated document mismatch: " + b)

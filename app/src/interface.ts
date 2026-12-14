@@ -1,3 +1,4 @@
+import { version as appVersion } from '../package.json'
 import type { Editor } from '@tiptap/core'
 import { chooseStyle, chooseToggle, clearTyping, chosenStyle, chosenToggle, syncTyping, type StyleKey } from './typing'
 import { pl } from './locale'
@@ -14,7 +15,7 @@ export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.16 • PROTOTYP</span></div>
+      <div class="top"><strong>${pl.title}</strong><span class="version">${appVersion} • PROTOTYP</span></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button" title="${pl.openHint}">${pl.open}</button>
