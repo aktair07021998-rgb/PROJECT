@@ -1,4 +1,4 @@
-const CACHE = 'monastery-editor-mobile-print-0.1.28-v1';
+const CACHE = 'monastery-editor-mobile-print-0.1.29-v1';
 const ASSETS = ['./','./index.html','./manifest.webmanifest','./pwa.js','./icon-192.png','./icon-512.png'];
 const scope = self.registration.scope;
 const urls = new Set(ASSETS.map(path => new URL(path, scope).href));
