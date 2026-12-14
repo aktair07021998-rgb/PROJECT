@@ -243,7 +243,7 @@ test('Невалідні поля, скасування і виклик друк
  await page.locator('#page-top').fill('15')
  await page.locator('#pagePrint').click()
  expect(await page.evaluate(()=>(window as any).printCalls)).toBe(1)
- await expect(page.locator('#printPageRules')).toHaveText('@page{size:215.9mm 279.4mm;margin:15mm 20mm 20mm 20mm}')
+ expect(await page.locator('#printPageRules').textContent()).toBe('@page{size:215.9mm 279.4mm;margin:15mm 20mm 20mm 20mm}')
  await expect(page.locator('#pageDialog')).toBeHidden()
  await expect(page.locator('#fileState')).toContainText('niezapisane')
  await page.emulateMedia({media:'print'})

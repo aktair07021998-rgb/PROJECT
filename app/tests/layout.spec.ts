@@ -156,7 +156,7 @@ test('Підказки та довідка на вузькому екрані',a
  }
  await page.locator('#helpOpen').click()
  await expect(page.locator('#helpDialog')).toBeVisible()
- await expect(page.locator('#helpList dt')).toHaveCount(23)
+ await expect(page.locator('#helpList dt')).toHaveCount(25)
  await page.locator('#helpClose').click()
  await expect(page.locator('#helpDialog')).toBeHidden()
 })
