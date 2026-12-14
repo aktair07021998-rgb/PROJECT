@@ -1,3 +1,4 @@
+import { paperInk } from './pdf'
 import type { JSONContent } from '@tiptap/core'
 import { Document, Paragraph, TextRun, Packer, AlignmentType, LevelFormat, ShadingType, type IParagraphOptions, type IRunOptions } from 'docx'
 
@@ -18,7 +19,7 @@ function runs(nodes: JSONContent[] = []): TextRun[] {
       size: size ? Math.round(Number(size[1]) * 2) : 28,
       bold: marks.has('bold'), italics: marks.has('italic'),
       ...(marks.has('underline') ? {underline: {}} : {}),
-      color: hex(style.color) || (background ? 'F2F4F7' : '202124'),
+      color: hex(style.color) || (background ? paperInk('#'+background).slice(1).toUpperCase() : 'auto'),
       ...(background ? { shading: { type: ShadingType.CLEAR, fill: background } } : {}),
     }
     return [new TextRun(options)]

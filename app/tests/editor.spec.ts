@@ -11,7 +11,7 @@ test('Запуск, польський інтерфейс і введення т
   const editor = page.getByRole('textbox', { name: 'Treść dokumentu' })
   await editor.fill('Zażółć gęślą jaźń. Український текст.')
   await expect(editor).toHaveText('Zażółć gęślą jaźń. Український текст.')
-  await expect(page.locator('#status')).toContainText('Zmiany nie są zapisywane')
+  await expect(page.locator('#status')).toContainText('Zmiany nie są zapisane')
 })
 
 test('Форматування виділеного тексту та undo/redo', async ({ page }) => {
@@ -56,11 +56,11 @@ test('Списки, новий документ та відмова від за�
   await expect(editor.locator('ul li')).toHaveText('Pierwszy')
   await page.locator('#ordered').click()
   await expect(editor.locator('ol li')).toHaveText('Pierwszy')
-  page.once('dialog', dialog => dialog.dismiss())
   await page.locator('#new').click()
+  await page.locator('#replaceCancel').click()
   await expect(editor).toHaveText('Pierwszy')
-  page.once('dialog', dialog => dialog.accept())
   await page.locator('#new').click()
+  await page.locator('#replaceDiscard').click()
   await expect(editor).toHaveText('')
   await expect(page.locator('#undo')).toBeDisabled()
 })

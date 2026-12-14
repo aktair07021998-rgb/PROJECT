@@ -46,18 +46,20 @@ test('Вибір системного шляху та запис TXT через 
   expect(await page.evaluate(()=>[(window as any).picked,(window as any).written,(window as any).writerClosed])).toEqual(['Próba.txt','Tekst',true])
 })
 
-test('PDF відкриває друк; відміна вікна не запускає експорт', async ({page}) => {
+test('PDF — реальний файл; скасування не запускає експорт', async ({page}) => {
   await page.goto('/')
-  await page.evaluate(() => {window.print=()=>{(window as any).printed=document.title}})
+  await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}))
+  await page.locator('.tiptap').fill('Zażółć gęślą jaźń.')
   await page.locator('#save').click()
   await page.locator('input[name=saveFormat][value=pdf]').check()
   await page.locator('#saveCancel').click()
-  expect(await page.evaluate(()=> (window as any).printed)).toBeUndefined()
+  await expect(page.locator('#saveDialog')).toBeHidden()
   await page.locator('#save').click()
   await page.locator('#saveName').fill('Ogłoszenie')
   await page.locator('#saveConfirm').click()
-  expect(await page.evaluate(()=> (window as any).printed)).toBe('Ogłoszenie')
-  await expect(page.locator('#status')).toContainText('Zapisz jako PDF')
+  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#saveDownload').click()])
+  expect(download.suggestedFilename()).toBe('Ogłoszenie.pdf')
+  expect((await readFile((await download.path())!)).subarray(0,5).toString()).toBe('%PDF-')
 })
 
 test('Заблокований picker залишає явне завантаження і документ', async ({page}) => {

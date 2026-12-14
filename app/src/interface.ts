@@ -10,12 +10,12 @@ export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.11 • PROTOTYP</span></div>
+      <div class="top"><strong>${pl.title}</strong><span class="version">0.1.12 • PROTOTYP</span></div>
       <div class="row"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" maxlength="100">
         <button id="new" type="button">${pl.new}</button>
         <button id="open" type="button" title="${pl.openHint}">${pl.open}</button>
         <button id="save" type="button" class="primary">${pl.save}</button>
-        <input id="file" type="file" accept=".txt,text/plain" hidden>
+        <input id="file" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
       </div>
       <div class="row toolbar" aria-label="Formatowanie">
         <label>${pl.font}<select id="font">${fontOptions()}</select></label>
@@ -33,7 +33,7 @@ export function mount(root: HTMLElement) {
       <p class="warning">${pl.warning}</p>
     </header>
     <main>${workspaceMarkup()}</main>
-    <footer id="status" role="status">${pl.ready}</footer>${saveMarkup()}`
+    <footer id="status" role="status">${pl.ready}</footer><div id="draftStatus" role="status"></div>${saveMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog>`
 }
 export function element<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)

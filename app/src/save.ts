@@ -1,12 +1,14 @@
 import type { Editor } from '@tiptap/core'
 import { safeName } from './document'
 import { wordBlob } from './word'
+import { pdfBlob } from './pdf'
+import type { Snapshot } from './revision'
 import { pl } from './locale'
 
-type Format = 'docx' | 'txt' | 'pdf'
+export type Format = 'docx' | 'txt' | 'pdf'
 type FileHandle = { createWritable(): Promise<{ write(blob: Blob): Promise<void>; close(): Promise<void>; abort(): Promise<void> }> }
 type Picker = (options: { suggestedName: string; types: {description: string; accept: Record<string,string[]>}[]; excludeAcceptAllOption: boolean }) => Promise<FileHandle>
-const mime = {docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain'}
+const mime = {docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt:'text/plain',pdf:'application/pdf'}
 const canceled = (e: unknown) => e instanceof DOMException && e.name === 'AbortError'
 const blocked = (e: unknown) => e instanceof DOMException && ['SecurityError','NotSupportedError'].includes(e.name)
 
@@ -24,7 +26,7 @@ export function saveMarkup() {
   </form></dialog>`
 }
 
-async function saveFile(filename: string, type: 'txt' | 'docx', make: () => Promise<Blob>, offer: (blob: Blob, filename: string) => void) {
+async function saveFile(filename: string, type: Format, make: () => Promise<Blob>, offer: (blob: Blob, filename: string) => void) {
   const picker = (window as Window & {showSaveFilePicker?: Picker}).showSaveFilePicker
   let handle: FileHandle | undefined
   // Системний діалог викликаємо до асинхронного пакування, поки діє жест користувача.
@@ -49,7 +51,7 @@ async function saveFile(filename: string, type: 'txt' | 'docx', make: () => Prom
   return 'ready'
 }
 
-export function bindSave(current: () => Editor, title: () => string, report: (message:string) => void) {
+export function bindSave(current: () => Editor, title: () => string, report: (message:string) => void, snapshot: () => Snapshot, confirmed: (s:Snapshot,format:Format) => void, onClose: () => void) {
   const dialog = document.getElementById('saveDialog') as HTMLDialogElement
   const form = document.getElementById('saveForm') as HTMLFormElement
   const name = document.getElementById('saveName') as HTMLInputElement
@@ -84,7 +86,7 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
     report(pl.downloadedFile)
   }
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault() })
-  dialog.addEventListener('close', resetFallback)
+  dialog.addEventListener('close', () => { resetFallback(); onClose() })
   name.addEventListener('input', resetFallback)
   button.onclick = () => {
     if (busy) return
@@ -103,17 +105,10 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
     const format = new FormData(form).get('saveFormat') as Format
     const filename = safeName(name.value,format)
     const editor = current()
-    const content = editor.getJSON()
+    const saved = snapshot()
+    const content = saved.content
     const text = editor.getText({blockSeparator:'\n'})
     resetFallback()
-    if (format === 'pdf') {
-      dialog.close()
-      report(pl.pdfInstructions)
-      const previous = document.title
-      document.title = filename.replace(/\.pdf$/i,'')
-      try { window.print() } catch { report(pl.saveError) } finally { document.title = previous }
-      return
-    }
     busy = true
     button.disabled = true
     confirm.disabled = true
@@ -121,8 +116,8 @@ export function bindSave(current: () => Editor, title: () => string, report: (me
     name.disabled = true
     for (const input of form.querySelectorAll<HTMLInputElement>('input[type=radio]')) input.disabled = true
     try {
-      const result = await saveFile(filename,format,() => format === 'docx' ? wordBlob(content) : Promise.resolve(new Blob([text],{type:'text/plain;charset=utf-8'})), offer)
-      if (result === 'saved') { dialog.close(); report(pl.savedFile) }
+      const result = await saveFile(filename,format,() => format === 'docx' ? wordBlob(content) : format === 'pdf' ? pdfBlob(content,filename.replace(/\.pdf$/i,'')) : Promise.resolve(new Blob([text],{type:'text/plain;charset=utf-8'})), offer)
+      if (result === 'saved') { report(pl.savedFile); confirmed(saved,format); dialog.close() }
       if (result === 'canceled') { fallback.hidden = false; notice.textContent = pl.saveCanceled }
     } catch (e) { if (!canceled(e)) { fallback.hidden = false; notice.textContent = pl.saveError; report(pl.saveError) } }
     finally { busy = false; button.disabled = false; confirm.disabled = false; cancel.disabled = false; name.disabled = false; for (const input of form.querySelectorAll<HTMLInputElement>('input[type=radio]')) input.disabled = false }
