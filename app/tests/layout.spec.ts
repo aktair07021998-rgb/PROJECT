@@ -220,3 +220,17 @@ test('Вимір запуску, збереження великого текс�
   expect(after.heapAfter).toBeLessThan(before.heapAfter*1.25+1)
  }
 })
+
+test('Компактні інструменти пошуку та сторінки на 320 px',async({page})=>{
+ await page.setViewportSize({width:320,height:640})
+ await page.goto('/')
+ await page.locator('#findOpen').click()
+ await expect(page.locator('#findDialog')).toBeVisible()
+ expect((await page.locator('#findDialog').boundingBox())!.width).toBeLessThanOrEqual(320)
+ await page.locator('#findClose').click()
+ await page.locator('#pageOpen').click()
+ await expect(page.locator('#pageDialog')).toBeVisible()
+ expect((await page.locator('#pageDialog').boundingBox())!.width).toBeLessThanOrEqual(320)
+ await expect(page.locator('#pageSize')).toBeVisible()
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
