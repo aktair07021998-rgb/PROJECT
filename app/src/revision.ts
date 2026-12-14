@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 export type Snapshot = { schemaVersion: 1; id: string; revision: number; title: string; content: JSONContent; savedRevision: number }
 export class Revision {
-  id = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2)
+  id: string = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2)
   revision = 0
   savedRevision = 0
   get dirty() { return this.revision !== this.savedRevision }

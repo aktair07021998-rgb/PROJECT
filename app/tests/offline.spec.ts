@@ -63,3 +63,15 @@ test('Офлайн HTML: збереження DOCX без інтернету', a
   const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#saveDownload').click()])
   expect(download.suggestedFilename()).toMatch(/\.docx$/)
 })
+
+test('Офлайн HTML: PDF з польськими символами', async ({page,context}) => {
+  await context.setOffline(true)
+  await page.goto(pathToFileURL(resolve('dist/Editor-Prototype-0.1.12.html')).href)
+  await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}))
+  await page.locator('.tiptap').fill('Zażółć gęślą jaźń.')
+  await page.locator('#save').click()
+  await page.locator('input[name=saveFormat][value=pdf]').check()
+  await page.locator('#saveConfirm').click()
+  const [file]=await Promise.all([page.waitForEvent('download'),page.locator('#saveDownload').click()])
+  expect(file.suggestedFilename()).toMatch(/\.pdf$/)
+})
