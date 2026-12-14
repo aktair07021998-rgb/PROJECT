@@ -3,62 +3,78 @@ import { createEditor } from './editor'
 import { plainDocument } from './document'
 import { bindSave } from './save'
 import { importWord } from './word-import'
-import { Revision } from './revision'
+import { type Snapshot } from './revision'
 import { DraftStore } from './storage'
+import { DocumentSession } from './lifecycle'
 import { mount, element, bindFormatting, renderFormatting } from './interface'
 import { pl } from './locale'
 
-export function start() {
+export async function start(){
   const root=element('app')
-  try {
+  root.textContent=pl.loading
+  const store=new DraftStore(),session=new DocumentSession(store)
+  let recovered:Snapshot|null=null,storageAvailable=true,warning=false
+  try{const r=await store.read();recovered=r.snapshot;warning=r.warning}catch{storageAvailable=false;warning=true}
+  try{
     mount(root)
     const name=element<HTMLInputElement>('name'),status=element('status'),file=element<HTMLInputElement>('file'),draft=element('draftStatus')
-    const replaceDialog=element<HTMLDialogElement>('replaceDialog')
-    let revision=new Revision(),generation=0,active:Editor,timer:number|undefined
-    const store=new DraftStore()
-    let recovered
-    let storageAvailable=true
-    try { recovered=store.read() } catch { storageAvailable=false;draft.textContent=pl.draftError }
-    if(recovered){revision.restore(recovered);name.value=recovered.title}
-    const snapshot=()=>revision.snapshot(name.value,active.getJSON())
-    const flush=()=>{
+    const replaceDialog=element<HTMLDialogElement>('replaceDialog'),recoveryDialog=element<HTMLDialogElement>('recoveryDialog')
+    let active:Editor,timer:number|undefined,localSaved=false,sequence=0,switching=false
+    let pending:(()=>void)|undefined,afterSave:(()=>void)|undefined
+    const snapshot=()=>session.snapshot(name.value,active)
+    const fileState=element('fileState')
+    function state(){fileState.textContent=session.dirty?pl.fileDirty:pl.fileClean}
+    const flush=async():Promise<boolean>=>{
       if(timer!==undefined){clearTimeout(timer);timer=undefined}
-      if(!storageAvailable)return
-      try{store.write(snapshot());draft.textContent=pl.draftSaved}
-      catch{draft.textContent=pl.draftError}
+      if(!storageAvailable){draft.textContent=pl.draftError;return false}
+      const s=snapshot(),ticket=++sequence
+      draft.textContent=pl.draftPending
+      try{
+        await store.write(s)
+        if(ticket===sequence&&session.revision.id===s.id&&session.revision.revision===s.revision){localSaved=true;draft.textContent=pl.draftSaved}
+        return true
+      }catch{if(ticket===sequence){localSaved=false;draft.textContent=pl.draftError};return false}
     }
     const changed=()=>{
-      revision.change();generation++;status.textContent=pl.unsaved
+      session.change();sequence++;localSaved=false;status.textContent=pl.unsaved;state()
       draft.textContent=storageAvailable?pl.draftPending:pl.draftError
       if(timer!==undefined)clearTimeout(timer)
-      timer=window.setTimeout(flush,650)
+      timer=window.setTimeout(()=>void flush(),650)
     }
     const onState=()=>{if(active&&!active.isDestroyed)renderFormatting(active)}
-    try{active=createEditor(element('editor'),changed,onState,recovered?.content)}
-    catch{storageAvailable=false;revision=new Revision();name.value=pl.untitled;active=createEditor(element('editor'),changed,onState);draft.textContent=pl.draftError}
-    bindFormatting(()=>active);renderFormatting(active)
-    if(recovered&&storageAvailable){status.textContent=pl.recovered;draft.textContent=pl.draftSaved}
+    active=createEditor(element('editor'),changed,onState)
+    if(recovered){
+      try{session.validate(active,recovered.content);session.restore(recovered);name.value=recovered.title;active.destroy();active=createEditor(element('editor'),changed,onState,recovered.content);localSaved=!warning;status.textContent=pl.recovered;draft.textContent=warning?pl.recoveryWarning:pl.draftSaved}
+      catch{warning=true;storageAvailable=false;recovered=null;session.reset();name.value=pl.untitled;if(active.isDestroyed)active=createEditor(element('editor'),changed,onState)}
+    }
+    if(warning)draft.textContent=pl.recoveryWarning
+    bindFormatting(()=>active);renderFormatting(active);state()
     name.addEventListener('input',changed)
-    let pending:(()=>void)|undefined
-    let afterSave:(()=>void)|undefined
-    function replace(content:JSONContent,title:string){
-      if(timer!==undefined){clearTimeout(timer);timer=undefined}
-      active.destroy()
-      revision=new Revision();generation++
-      name.value=title
-      active=createEditor(element('editor'),changed,onState,content)
-      status.textContent=pl.ready
-      renderFormatting(active);active.commands.focus();flush()
+    async function replace(content:JSONContent,title:string,restored?:Snapshot){
+      if(switching)return
+      try{session.validate(active,content)}catch{status.textContent=pl.openError;return}
+      switching=true
+      const before=session.generation
+      // Перш ніж змінити документ, спробувати завершити його локальний запис.
+      // Явна відмова від файлового збереження не стирає наявні локальні копії.
+      if(session.dirty||localSaved)await flush()
+      if(session.generation!==before){switching=false;status.textContent=pl.changedDuringSwitch;return}
+      sequence++;active.destroy()
+      if(restored)session.restore(restored);else session.reset()
+      name.value=title;active=createEditor(element('editor'),changed,onState,content)
+      localSaved=false;status.textContent=restored?pl.recovered:pl.ready;state()
+      renderFormatting(active);active.commands.focus();switching=false;void flush()
     }
     function requestReplace(action:()=>void){
-      if(!revision.dirty){action();return}
+      if(switching)return
+      if(!session.dirty){action();return}
       pending=action;replaceDialog.showModal()
     }
     element('replaceCancel').onclick=()=>{pending=undefined;replaceDialog.close()}
     replaceDialog.addEventListener('cancel',()=>{pending=undefined})
     element('replaceDiscard').onclick=()=>{const action=pending;pending=undefined;replaceDialog.close();action?.()}
     element('replaceSave').onclick=()=>{afterSave=pending;pending=undefined;replaceDialog.close();element<HTMLButtonElement>('save').click()}
-    element<HTMLButtonElement>('new').onclick=()=>requestReplace(()=>replace(plainDocument(''),pl.untitled))
+    element<HTMLButtonElement>('new').onclick=()=>requestReplace(()=>void replace(plainDocument(''),pl.untitled))
     element<HTMLButtonElement>('open').onclick=()=>file.click()
     file.onchange=async()=>{
       const selected=file.files?.[0];file.value=''
@@ -66,27 +82,45 @@ export function start() {
       const word=/\.docx$/i.test(selected.name)
       if(!word&&!/\.txt$/i.test(selected.name)){status.textContent=pl.openError;return}
       if(selected.size>(word?5:1)*1024*1024){status.textContent=pl.tooLarge;return}
-      const before=generation
+      const before=session.generation
       try{
         const result=word?await importWord(selected):{content:plainDocument(await selected.text()),limited:false}
-        if(generation!==before)return
+        if(session.generation!==before)return
+        session.validate(active,result.content)
         if(result.limited&&!window.confirm(pl.importLimited))return
-        requestReplace(()=>replace(result.content,selected.name.replace(/\.(txt|docx)$/i,'').slice(0,100)))
+        requestReplace(()=>void replace(result.content,selected.name.replace(/\.(txt|docx)$/i,'').slice(0,100)))
       }catch(e){status.textContent=e instanceof Error&&e.message==='unsupported'?pl.unsupportedWord:pl.openError}
     }
+    element('recoveryClose').onclick=()=>recoveryDialog.close()
+    element('recoveryOpen').onclick=async()=>{
+      const list=element('recoveryList');list.replaceChildren();recoveryDialog.showModal()
+      try{
+        if(session.dirty)await flush()
+        const entries=await store.list()
+        if(!recoveryDialog.open)return
+        if(!entries.length)list.textContent=pl.noDrafts
+        for(const s of entries){
+          const button=document.createElement('button');button.type='button';button.className='recovery-item'
+          const title=document.createElement('strong');title.textContent=s.title||pl.untitled
+          const date=document.createElement('small');date.textContent=new Date(s.updatedAt).toLocaleString('pl-PL')
+          button.append(title,date);button.disabled=s.id===session.revision.id
+          button.onclick=()=>{recoveryDialog.close();requestReplace(()=>void replace(s.content,s.title,s))}
+          list.append(button)
+        }
+      }catch{list.textContent=pl.draftError}
+    }
     bindSave(()=>active,()=>name.value,message=>{status.textContent=message},snapshot,(s,format)=>{
-      // PDF/TXT — копія; лише підтверджений DOCX поточної ревізії очищає dirty.
-      if(format==='docx'&&revision.confirm(s)){
-        flush()
-        const action=afterSave;afterSave=undefined
+      if(format==='docx'&&session.confirm(s)){
+        state();void flush();const action=afterSave;afterSave=undefined
         if(action)window.setTimeout(action,0)
-      } else if(afterSave)status.textContent=pl.fullSaveRequired
+      }else if(afterSave)status.textContent=pl.fullSaveRequired
     },()=>{afterSave=undefined})
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&timer!==undefined)flush()})
-    window.addEventListener('pagehide',()=>{if(timer!==undefined)flush()})
+    function emergency(){if(timer!==undefined||!localSaved)try{store.stage(snapshot())}catch{}}
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){emergency();if(timer!==undefined)void flush()}})
+    window.addEventListener('pagehide',emergency)
     window.addEventListener('beforeunload',event=>{
-      if(timer!==undefined)flush()
-      if(revision.dirty){event.preventDefault();event.returnValue=''}
+      emergency()
+      if(session.dirty){event.preventDefault();event.returnValue=''}
     })
   }catch{root.textContent=pl.startupError}
 }

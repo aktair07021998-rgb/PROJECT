@@ -8,7 +8,7 @@ export const pl = {
   bullet: 'Punkty', ordered: 'Numeracja', alignment: 'Wyrównanie',
   warning: 'Wersja próbna • Kopia robocza w przeglądarce. Zapisuj ważne pliki osobno.',
   unsaved: 'Zmiany nie są zapisane w pliku.', ready: 'Gotowy do pisania.',
-  replace: 'Bieżący dokument może zawierać niezapisane zmiany. Czy go zastąpić?',
+  replace: 'Dokument ma zmiany niezapisane w pliku. Zapisz plik albo przejdź dalej. Kopia robocza, jeśli dostępna, pozostanie w edytorze.',
   exportWarning: 'TXT zapisuje tylko tekst, bez formatowania. Kontynuować?',
   exported: 'Przekazano plik TXT do pobrania. Formatowanie nie zostało zapisane.',
   openError: 'Nie udało się otworzyć pliku.', startupError: 'Nie udało się uruchomić edytora.',
@@ -21,6 +21,7 @@ export const pl = {
   wordDescription: 'Do dalszej edycji, zachowuje podstawowe formatowanie.', pdfDescription: 'Gotowy plik PDF (czcionka Roboto).', txtDescription: 'Sam tekst, bez kolorów i formatowania.',
   savedFile: 'Plik zapisany.', downloadedFile: 'Plik przekazany do pobrania. Sprawdź folder pobierania.', saveError: 'Nie udało się zapisać pliku. Spróbuj ponownie.', pdfInstructions: 'W oknie drukowania wybierz „Zapisz jako PDF”.',
   downloadReady: 'Pobierz plik', pickerUnavailable: 'Nie można otworzyć wyboru folderu w tym oknie. Plik jest gotowy. Kliknij Pobierz plik. Jeśli pobieranie jest zablokowane, otwórz edytor z pliku HTML w Chrome lub Edge.', downloadCheck: 'Sprawdź pobrane pliki. Jeśli nic się nie pobrało, otwórz edytor poza podglądem.', saveCanceled: 'Anulowano wybór folderu. Możesz spróbować ponownie.',
-  replaceTitle:'Zapisać zmiany?', discard:'Nie zapisuj', draftPending:'Zapisywanie kopii roboczej…', draftSaved:'Kopia robocza zapisana na tym urządzeniu.', draftError:'Nie można zapisać kopii roboczej. Zapisz plik ręcznie.', recovered:'Odzyskano kopię roboczą.', fullSaveRequired:'Zapisz dokument Word lub wybierz Nie zapisuj. PDF i TXT są kopiami.', importLimited:'Niektóre elementy formatowania Word mogą się różnić. Otworzyć dokument?', unsupportedWord:'Dokument zawiera nieobsługiwane elementy (np. tabele lub obrazy). Oryginał nie został zmieniony.',
+  replaceTitle:'Zapisać zmiany?', discard:'Nie zapisuj pliku', draftPending:'Zapisywanie kopii roboczej…', draftSaved:'Kopia robocza zapisana na tym urządzeniu.', draftError:'Nie można zapisać kopii roboczej. Zapisz plik ręcznie.', recovered:'Odzyskano kopię roboczą.', fullSaveRequired:'Zapisz dokument Word lub wybierz Nie zapisuj. PDF i TXT są kopiami.', importLimited:'Niektóre elementy formatowania Word mogą się różnić. Otworzyć dokument?', unsupportedWord:'Dokument zawiera nieobsługiwane elementy (np. tabele lub obrazy). Oryginał nie został zmieniony.',
+  loading:'Otwieranie edytora…', recoveryButton:'Kopie robocze', recoveryTitle:'Kopie robocze', recoveryHint:'Dokumenty zapisane w tym edytorze na tym urządzeniu. Nie zastępują osobnych plików.', noDrafts:'Brak kopii roboczych.', close:'Zamknij', recoveryWarning:'Problem z odzyskaniem lub dostępem do kopii. Zapisz plik ręcznie; nie usuwaj danych przeglądarki.', fileDirty:'Plik: niezapisane zmiany', fileClean:'Plik: brak nowych zmian', changedDuringSwitch:'Dokument zmienił się podczas zapisu. Spróbuj ponownie.',
   clearHighlight: 'Usuń kolor tła tekstu', fontDefault: 'Domyślna', fontSizeDefault: 'Domyślny',
 } as const
