@@ -45,3 +45,7 @@
 ### Co nowego w wersji testowej 0.1.33
 
 Na telefonie jest więcej miejsca do pisania. Dotknij „Narzędzia”, aby zmienić formatowanie. W podglądzie możesz pobrać dokładnie ten plik PDF, który widzisz. Wydrukuj go, jeśli zależy Ci na takim samym podziale stron. Dla jasnego tekstu włącz opcję poprawy kontrastu na papierze. Jeśli dwie karty edytują ten sam dokument, zapisz swoją wersję w osobnym pliku.
+
+## 2026-12-15 · 0.1.33 · основна база
+- Власник погодив перенесення перевіреної 0.1.33 в `main`. Резерв `backup/pre-main-0.1.33` (`48b8cb5`); fast-forward до `2b599b9`. Працюючий Render `2a1536e`, без нового розгортання. Зміни від live до `2b599b9` лише документаційні.
+- Попередні результати QA збережено; новий запуск тестів не проводився. Фізичне приймання відкрите. Новий PDF-імпорт готується лише в окремій гілці.
