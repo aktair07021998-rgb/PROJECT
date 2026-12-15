@@ -187,6 +187,14 @@ export async function importWord(
           result.content!.push({ type: 'text', text: el.textContent, marks })
         else if (el.localName === 'br' || el.localName === 'cr') result.content!.push({ type: 'hardBreak' })
         else if (el.localName === 'tab') result.content!.push({ type: 'text', text: '\t', marks })
+        else if (el.localName === 'noBreakHyphen' || el.localName === 'softHyphen')
+          result.content!.push({ type: 'text', text: el.localName === 'noBreakHyphen' ? '\u2011' : '\u00ad', marks })
+        else if (el.localName === 'sym') {
+          // Символьні шрифти можуть не мати Unicode-відповідника: зберігаємо код і шрифт.
+          const font = val(el, 'font'), code = val(el, 'char')
+          result.content!.push({ type: 'text', text: '[symbol ' + font + ' U+' + code + ']', marks })
+          limited = true
+        }
         else if (el.localName !== 'rPr') limited = true
       }
     }

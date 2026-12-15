@@ -4,6 +4,7 @@ import { plainDocument, samePage, type PageSettings } from './document'
 import { bindSave, bindPageTools } from './save'
 import { importWord } from './word-import'
 import { importMarkdown } from './markdown'
+import { readTextFile, uncertainText } from './import-quality'
 import { openPdf, isPdf } from './pdf-import'
 import { type Snapshot } from './revision'
 import { DraftStore } from './storage'
@@ -268,12 +269,12 @@ export async function start() {
       if (!selected) return
       if (isPdf(selected)) {
         const before = session.generation
-        await openPdf(selected, (text) => {
+        await openPdf(selected, (content) => {
           if (session.generation !== before) {
             status.textContent = pl.changedDuringSwitch
             return
           }
-          requestReplace(() => void replace(plainDocument(text),
+          requestReplace(() => void replace(content,
             selected.name.replace(/\.pdf$/i, '').slice(0, 100) || pl.untitled))
         })
         return
@@ -291,10 +292,13 @@ export async function start() {
       }
       const before = session.generation
       try {
+        const decoded = word ? null : await readTextFile(selected)
+        if (session.generation !== before) return
+        if (decoded && (decoded.uncertain || uncertainText(decoded.text)) && !window.confirm(pl.importEncodingWarning)) return
         const result = word
           ? await importWord(selected)
-          : markdown ? { ...importMarkdown(await selected.text()), page: undefined }
-          : { content: plainDocument(await selected.text()), limited: false, page: undefined }
+          : markdown ? { ...importMarkdown(decoded!.text), page: undefined }
+          : { content: plainDocument(decoded!.text), limited: false, page: undefined }
         if (session.generation !== before) return
         session.validate(active, result.content)
         if (result.limited && !window.confirm(markdown ? pl.markdownLimited : pl.importLimited)) return

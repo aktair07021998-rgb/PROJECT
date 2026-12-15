@@ -2,6 +2,8 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mj
 import workerSource from 'pdfjs-dist/legacy/build/pdf.worker.mjs?raw'
 import { element } from './element'
 import { pl } from './locale'
+import { reconstructPdfPage, pdfDocument } from './pdf-structure'
+import type { JSONContent } from '@tiptap/core'
 
 const maxBytes = 20 * 1024 * 1024
 const maxPages = 100
@@ -16,7 +18,7 @@ export function pdfImportMarkup() {
 }
 
 let busy = false
-export async function openPdf(file: File, onImport: (text: string) => void) {
+export async function openPdf(file: File, onImport: (content: JSONContent) => void) {
   if (busy) return
   busy = true
   const dialog = element<HTMLDialogElement>('pdfImportDialog')
@@ -129,24 +131,29 @@ export async function openPdf(file: File, onImport: (text: string) => void) {
       updateNavigation()
       message.textContent = pl.pdfImportExtracting
       try {
-        const pages: string[] = []
-        let length = 0
+        const paragraphs: string[] = []
+        let length = 0, uncertain = false, emptyPages = 0
         for (let n = 1; n <= pdf.numPages; n++) {
           const p = await pdf.getPage(n)
-          const tc = await p.getTextContent()
+          const tc = await p.getTextContent({ disableNormalization: true })
           if (closed || !dialog.open) return
-          const text = tc.items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('').trim()
-          length += text.length
+          const rebuilt = reconstructPdfPage(tc.items.filter(item => 'str' in item))
+          uncertain ||= rebuilt.uncertain
+          if (!rebuilt.paragraphs.some(s => s.trim())) emptyPages++
+          length += rebuilt.paragraphs.reduce((sum,s) => sum + s.length + 1, 0)
           if (length > maxText) { message.textContent = pl.pdfImportLimit; return }
-          pages.push(text)
+          paragraphs.push(...rebuilt.paragraphs)
           p.cleanup()
+          message.textContent = pl.pdfImportExtracting + ' ' + n + ' / ' + pdf.numPages
+          await new Promise<void>(resolve => setTimeout(resolve, 0))
+          if (closed || !dialog.open) return
         }
-        const text = pages.join('\n\n')
-        if (!text.trim()) { message.textContent = pl.pdfImportEmpty; return }
+        if (!paragraphs.some(s => s.trim())) { message.textContent = pl.pdfImportEmpty; return }
+        if ((uncertain || emptyPages > 0) && !window.confirm(pl.pdfImportUncertain + (emptyPages ? ' (' + pl.pdfImportBlankPages + ': ' + emptyPages + ')' : ''))) { message.textContent = pl.pdfImportUncertain; return }
         // Закриваємо модальний перегляд до існуючого підтвердження заміни.
         dialog.close()
         await dispose()
-        onImport(text)
+        onImport(pdfDocument(paragraphs))
       } catch (error) {
         fail(error, 'PDF-TEXT')
       } finally {

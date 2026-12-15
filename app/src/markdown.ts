@@ -53,7 +53,12 @@ export function importMarkdown(source: string): { content: JSONContent; limited:
       return plainDocument(literal(t).trimEnd()).content ?? []
     })
   }
-  const nodes = blocks(marked.lexer(source.replace(/^\uFEFF/, ''), { gfm: true }) as unknown as Token[])
+  const normalized = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+  const tokens = marked.lexer(normalized, { gfm: true })
+  // Lexer вилучає reference definitions; у такому разі зберігаємо весь текст буквально.
+  if (Object.keys(tokens.links).length || tokens.map(t => t.raw).join('') !== normalized)
+    return { content: plainDocument(normalized), limited: true }
+  const nodes = blocks(tokens as unknown as Token[])
   return { content: { type: 'doc', content: nodes.length ? nodes : [para([])] }, limited }
 }
 function escapeText(value: string) {

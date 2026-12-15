@@ -286,5 +286,8 @@
   "pdfImportPassword": "Ten PDF jest chroniony hasłem.",
   "pdfImportEngineError": "Czytnik PDF nie mógł wykonać tej operacji. Możesz otworzyć oryginał w czytniku systemowym.",
   "markdownDescription": "Tekst Markdown z podstawowymi stylami i listami.",
-  "markdownLimited": "Niektóre elementy Markdown (np. HTML, tabele, odnośniki) pozostaną tekstem. Otworzyć kopię?"
+  "markdownLimited": "Niektóre elementy Markdown (np. HTML, tabele, odnośniki) pozostaną tekstem. Otworzyć kopię?",
+  "pdfImportUncertain": "Nie udało się potwierdzić kolejności lub wszystkich znaków PDF. Sprawdź kopię z oryginałem. Importować mimo to?",
+  "pdfImportBlankPages": "Strony bez tekstu",
+  "importEncodingWarning": "Plik zawiera nierozpoznane znaki lub kodowanie. Otworzyć kopię mimo możliwych błędów?"
 }
