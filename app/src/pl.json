@@ -280,6 +280,9 @@
   "pdfImportExtracting": "Odczytywanie tekstu…",
   "pdfImportLimit": "Limit próbny: 20 MB, 100 stron, 250 000 znaków.",
   "pdfImportEmpty": "Brak tekstu do importu. Możliwy skan; OCR nie jest jeszcze dostępny.",
-  "pdfImportError": "Nie udało się odczytać PDF. Plik może być uszkodzony lub chroniony hasłem.",
-  "pdfImportConfirm": "Powstanie edytowalna kopia tekstu. Układ, obrazy, kolumny i formatowanie mogą zostać utracone. Kontynuować?"
+  "pdfImportError": "Nie udało się odczytać PDF. Sprawdź format pliku.",
+  "pdfImportConfirm": "Powstanie edytowalna kopia tekstu. Układ, obrazy, kolumny i formatowanie mogą zostać utracone. Kontynuować?",
+  "pdfImportNative": "Otwórz oryginał",
+  "pdfImportPassword": "Ten PDF jest chroniony hasłem.",
+  "pdfImportEngineError": "Czytnik PDF nie mógł wykonać tej operacji. Możesz otworzyć oryginał w czytniku systemowym."
 }

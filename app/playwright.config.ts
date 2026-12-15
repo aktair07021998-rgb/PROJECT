@@ -7,7 +7,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    browserName: 'chromium',
+    browserName: process.env.PDF_WEBKIT === '1' ? 'webkit' : 'chromium',
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
     baseURL: 'http://127.0.0.1:4173',
     screenshot: 'only-on-failure',

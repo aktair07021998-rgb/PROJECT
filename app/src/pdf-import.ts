@@ -12,7 +12,7 @@ export function isPdf(file: File) {
 }
 
 export function pdfImportMarkup() {
-  return `<dialog id="pdfImportDialog" aria-labelledby="pdfImportTitle"><h2 id="pdfImportTitle">${pl.pdfImportTitle}</h2><p id="pdfImportFilename"></p><p id="pdfImportStatus" role="status"></p><div class="pdf-import-nav"><button id="pdfImportPrev" type="button" disabled>${pl.pdfImportPrevious}</button><span id="pdfImportPage"></span><button id="pdfImportNext" type="button" disabled>${pl.pdfImportNext}</button></div><canvas id="pdfImportCanvas" hidden></canvas><div class="save-actions"><a id="pdfImportDownload" hidden>${pl.pdfImportDownload}</a><button id="pdfImportText" type="button" disabled>${pl.pdfImportText}</button><button id="pdfImportClose" type="button">${pl.close}</button></div><p>${pl.pdfImportPrintHint}</p></dialog>`
+  return `<dialog id="pdfImportDialog" aria-labelledby="pdfImportTitle"><h2 id="pdfImportTitle">${pl.pdfImportTitle}</h2><p id="pdfImportFilename"></p><p id="pdfImportStatus" role="status"></p><div class="pdf-import-nav"><button id="pdfImportPrev" type="button" disabled>${pl.pdfImportPrevious}</button><span id="pdfImportPage"></span><button id="pdfImportNext" type="button" disabled>${pl.pdfImportNext}</button></div><canvas id="pdfImportCanvas" hidden></canvas><div class="save-actions"><a id="pdfImportDownload" hidden>${pl.pdfImportDownload}</a><a id="pdfImportNative" target="_blank" rel="noopener noreferrer" hidden>${pl.pdfImportNative}</a><button id="pdfImportText" type="button" disabled>${pl.pdfImportText}</button><button id="pdfImportClose" type="button">${pl.close}</button></div><p>${pl.pdfImportPrintHint}</p></dialog>`
 }
 
 let busy = false
@@ -28,6 +28,14 @@ export async function openPdf(file: File, onImport: (text: string) => void) {
   const importButton = element<HTMLButtonElement>('pdfImportText')
   const download = element<HTMLAnchorElement>('pdfImportDownload')
   const close = element<HTMLButtonElement>('pdfImportClose')
+  const native = element<HTMLAnchorElement>('pdfImportNative')
+  let phase = 'PDF-READ'
+  const fail = (error: unknown, stage: string) => {
+    if (closed) return
+    const name = error instanceof Error ? error.name : ''
+    const code = name === 'PasswordException' ? 'PDF-PASSWORD' : name === 'InvalidPDFException' ? 'PDF-INVALID' : stage
+    message.textContent = (code === 'PDF-PASSWORD' ? pl.pdfImportPassword : code === 'PDF-INVALID' || code === 'PDF-SIGNATURE' ? pl.pdfImportError : pl.pdfImportEngineError) + ' (' + code + ')'
+  }
   let closed = false, rendering = false, pageNumber = 1
   let task: ReturnType<typeof getDocument> | undefined
   let renderTask: { cancel(): void } | undefined
@@ -44,6 +52,8 @@ export async function openPdf(file: File, onImport: (text: string) => void) {
       if (originalUrl) { const url = originalUrl; window.setTimeout(() => URL.revokeObjectURL(url), 60000) }
       download.removeAttribute('href')
       download.hidden = true
+      native.removeAttribute('href')
+      native.hidden = true
       canvas.width = canvas.height = 0
       busy = false
     })()
@@ -52,7 +62,7 @@ export async function openPdf(file: File, onImport: (text: string) => void) {
   dialog.addEventListener('close', () => void dispose(), { once: true })
   close.onclick = () => dialog.close()
   previous.disabled = next.disabled = importButton.disabled = true
-  download.hidden = canvas.hidden = true
+  download.hidden = native.hidden = canvas.hidden = true
   pageLabel.textContent = ''
   element('pdfImportFilename').textContent = file.name
   message.textContent = pl.pdfImportLoading
@@ -62,18 +72,21 @@ export async function openPdf(file: File, onImport: (text: string) => void) {
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (closed || !dialog.open) return
     const signature = new TextDecoder().decode(bytes.subarray(0, 1024))
+    phase = 'PDF-SIGNATURE'
     if (!signature.includes('%PDF-')) throw Error('signature')
+    originalUrl = URL.createObjectURL(new Blob([file], { type: 'application/pdf' }))
+    download.href = native.href = originalUrl
+    download.download = file.name
+    download.hidden = native.hidden = false
+    phase = 'PDF-WORKER'
     // Worker вбудовано у збірку; URL створюється з локальних байтів.
     workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }))
     GlobalWorkerOptions.workerSrc = workerUrl
-    task = getDocument({ data: bytes, useWasm: false, enableXfa: false, useWorkerFetch: false, disableWorkerRendering: true, maxImageSize: 16000000, stopAtErrors: true })
+    task = getDocument({ data: bytes, isEvalSupported: false, enableXfa: false, useWorkerFetch: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false, maxImageSize: 16000000, stopAtErrors: false })
+    phase = 'PDF-LOAD'
     const pdf = await task.promise
     if (closed || !dialog.open) return
     if (pdf.numPages > maxPages) { message.textContent = pl.pdfImportLimit; return }
-    originalUrl = URL.createObjectURL(new Blob([file], { type: 'application/pdf' }))
-    download.href = originalUrl
-    download.download = file.name
-    download.hidden = false
     const updateNavigation = () => {
       previous.disabled = rendering || closed || pageNumber <= 1
       next.disabled = rendering || closed || pageNumber >= pdf.numPages
@@ -92,13 +105,15 @@ export async function openPdf(file: File, onImport: (text: string) => void) {
         const viewport = page.getViewport({ scale })
         canvas.width = Math.ceil(viewport.width)
         canvas.height = Math.ceil(viewport.height)
-        const job = page.render({ canvas, viewport })
+        const canvasContext = canvas.getContext('2d')
+        if (!canvasContext) throw Error('canvas')
+        const job = page.render({ canvasContext, viewport })
         renderTask = job
         await job.promise
         if (!closed && dialog.open) { canvas.hidden = false; message.textContent = '' }
         page.cleanup()
-      } catch {
-        if (!closed) message.textContent = pl.pdfImportError
+      } catch (error) {
+        fail(error, 'PDF-RENDER')
       } finally {
         renderTask = undefined
         rendering = false
@@ -132,15 +147,15 @@ export async function openPdf(file: File, onImport: (text: string) => void) {
         dialog.close()
         await dispose()
         onImport(text)
-      } catch {
-        if (!closed) message.textContent = pl.pdfImportError
+      } catch (error) {
+        fail(error, 'PDF-TEXT')
       } finally {
         rendering = false
         if (!closed) { updateNavigation(); importButton.disabled = false }
       }
     }
     await show()
-  } catch {
-    if (!closed) message.textContent = pl.pdfImportError
+  } catch (error) {
+    fail(error, phase)
   }
 }

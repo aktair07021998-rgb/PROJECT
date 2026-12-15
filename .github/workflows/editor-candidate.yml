@@ -1,7 +1,7 @@
 name: Editor candidate build
 on:
   push:
-    branches: ['dev/header-history-0.1.34']
+    branches: ['dev/header-history-0.1.34', 'dev/pdf-ios-0.1.35']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,9 +22,18 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - name: Resolve compatibility lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Record lockfile for review
+        run: |
+          echo LOCKFILE_BEGIN
+          cat package-lock.json
+          echo LOCKFILE_END
       - run: npm ci --no-audit --no-fund
       - run: npm run bundle
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
+      - name: PDF WebKit smoke
+        run: PDF_WEBKIT=1 npx playwright test pdf-import.spec.ts
       - run: npm run test:smoke
       - uses: actions/upload-artifact@v4
         if: always()

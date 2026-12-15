@@ -2489,3 +2489,10 @@ main {
   .toolbar .tool-group #fontPicker { width: 125px; }
   #size { width: 74px; }
 }
+
+/* Оформлення PDF-діалогу однакове з іншими системними вікнами. */
+#pdfImportDialog { background: #202328; color: #eef0f3; border: 1px solid #525964; border-radius: 12px; padding: 18px; }
+#pdfImportDialog::backdrop { background: #0009; }
+#pdfImportDialog h2 { margin: 0 0 8px; font-size: 20px; }
+#pdfImportDialog .save-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 6px 10px; border: 1px solid #525964; border-radius: 7px; text-decoration: none; }
+@media (max-width: 600px) { #pdfImportDialog { padding: 12px; } #pdfImportDialog .save-actions { gap: 6px; justify-content: stretch; } #pdfImportDialog .save-actions > * { flex: 1 1 44%; min-width: 0; } }
