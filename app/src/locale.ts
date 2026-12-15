@@ -31,7 +31,7 @@ export function switchLanguage(next: Language, app: HTMLElement) {
       translated = phrases.get(key)
     return translated ? value.replace(key, () => translated) : value
   }
-  const skip = '#editor,#recoveryList,#systemEvents,#systemModules,#systemMetrics,#fontPreviewList'
+  const skip = '#editor,#historyContent,#encodingSample,#recoveryList,#systemEvents,#systemModules,#systemMetrics,#fontPreviewList'
   const walker = document.createTreeWalker(app, NodeFilter.SHOW_TEXT)
   let node
   while ((node = walker.nextNode()))

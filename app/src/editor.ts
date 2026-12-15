@@ -1,3 +1,4 @@
+import { ScreenTextStyle } from './reading'
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { closeHistory } from '@tiptap/pm/history'
@@ -28,7 +29,8 @@ export function createEditor(
         heading: false,
         strike: false,
       }),
-      TextStyleKit,
+      TextStyleKit.configure({ textStyle: false }),
+      ScreenTextStyle,
       PersistentTyping,
       FindHighlight,
       ParagraphFormatting,

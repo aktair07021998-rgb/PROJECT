@@ -17,7 +17,7 @@ const children = (e: Element | undefined, name?: string) =>
 const child = (e: Element | undefined, name: string) => children(e, name)[0]
 const val = (e: Element | undefined, k = 'val') => e?.getAttributeNS(W, k) || ''
 const hex = (s: string) => (/^[a-f0-9]{6}$/i.test(s) ? '#' + s.toLowerCase() : undefined)
-const on = (e: Element | undefined) => !!e && !['0', 'false', 'off', 'none'].includes(val(e))
+const on = (e: Element | undefined) => !!e && !['0', 'false', 'off', 'none'].includes(val(e).toLowerCase())
 const highlight: Record<string, string> = {
   yellow: '#ffff00',
   green: '#00ff00',
@@ -143,7 +143,7 @@ export async function importWord(
     else readAttr('lineHeight', 'spacing', 'line', 240)
     readAttr('spaceBefore', 'spacing', 'before', 20)
     readAttr('spaceAfter', 'spacing', 'after', 20)
-    const numId = val(child(child(pp, 'numPr'), 'numId'))
+    const numId = val(child(find('numPr'), 'numId'))
     if (!numId || numId === '0') {
       readAttr('indentLeft', 'ind', 'left', 20)
       readAttr('indentRight', 'ind', 'right', 20)
@@ -208,22 +208,17 @@ export async function importWord(
         limited = true
       } else if (!['pPr', 'bookmarkStart', 'bookmarkEnd', 'proofErr'].includes(el.localName)) limited = true
     }
-    return result
+    return { para: result, numId, levelText: val(child(find('numPr'), 'ilvl')) }
   }
-  const nums = new Map(
-    children(numbering, 'num').map((n) => [val(n, 'numId'), val(child(n, 'abstractNumId'))]),
-  )
+  const nums = new Map(children(numbering, 'num').map(n => [val(n, 'numId'), n]))
   const abstract = new Map(children(numbering, 'abstractNum').map((n) => [val(n, 'abstractNumId'), n]))
   const output: JSONContent[] = []
   const stack: { id: string; node: JSONContent; level: number }[] = []
   for (const p of children(body)) {
     if (p.localName === 'sectPr') continue
     if (p.localName !== 'p') throw new Error('unsupported')
-    const para = paragraph(p)
-    const pp = child(p, 'pPr'),
-      np = child(pp, 'numPr')
-    const id = val(child(np, 'numId')),
-      rawLevel = Number(val(child(np, 'ilvl')))
+    const { para, numId: id, levelText } = paragraph(p)
+    const rawLevel = Number(levelText)
     const level = Number.isInteger(rawLevel) && rawLevel >= 0 && rawLevel <= 8 ? rawLevel : 0
     if (id && id !== '0' && rawLevel !== level) limited = true
     if (!id || id === '0') {
@@ -231,7 +226,9 @@ export async function importWord(
       output.push(para)
       continue
     }
-    const def = children(abstract.get(nums.get(id) || ''), 'lvl').find(
+    const num = nums.get(id)
+    const override = children(num, 'lvlOverride').find(l => Number(val(l, 'ilvl')) === level)
+    const def = child(override, 'lvl') ?? children(abstract.get(val(child(num, 'abstractNumId'))), 'lvl').find(
       (l) => Number(val(l, 'ilvl')) === level,
     )
     const fmt = val(child(def, 'numFmt'))
@@ -245,7 +242,7 @@ export async function importWord(
       const node: JSONContent = {
         type,
         content: [],
-        ...(type === 'orderedList' ? { attrs: { start: Number(val(child(def, 'start'))) || 1 } } : {}),
+        ...(type === 'orderedList' ? { attrs: { start: Number(val(child(override, 'startOverride')) || val(child(def, 'start'))) || 1 } } : {}),
       }
       if (last && last.level < level) last.node.content!.at(-1)!.content!.push(node)
       else output.push(node)

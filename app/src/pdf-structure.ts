@@ -29,7 +29,7 @@ export function reconstructPdfPage(items: Fragment[]): Reconstructed {
     return { paragraphs: text.trim() ? [text.trimEnd()] : [], uncertain: true }
   }
   if (parts.some(p => p.dir !== 'ltr' || !Number.isFinite(p.x) || !Number.isFinite(p.y) ||
-      !Number.isFinite(p.width) || p.width < 0 ||
+      !Number.isFinite(p.width) || p.width < 0 || !Number.isFinite(p.h) ||
       Math.abs(p.transform[1]) > .05 * p.h || Math.abs(p.transform[2]) > .05 * p.h)) return fallback()
   const typical = median(parts.map(p => p.h), 10)
   const sorted = [...parts].sort((a,b) => b.y-a.y || a.x-b.x)
@@ -51,7 +51,9 @@ export function reconstructPdfPage(items: Fragment[]): Reconstructed {
     for (const p of line.pieces) {
       const gap = prev ? p.x - prev.x - prev.width : 0
       if (prev && (gap > Math.max(typical*3, 32) || gap < -Math.min(prev.h,p.h)*.45)) return fallback()
-      const withSpace = !!prev && gap > Math.min(prev.h,p.h)*.16
+      // Не вигадуємо пробіл між літерою й окремим знаком або діакритикою.
+      const withSpace = !!prev && gap > Math.min(prev.h,p.h)*.16 &&
+        !/^[,.;:!?%)\]}»\p{M}]/u.test(p.str) && !/[(\[«]$/u.test(prev.str)
       const combined = join(text, p.str, withSpace)
       const suffix = combined.slice(text.length)
       text = combined
@@ -70,8 +72,12 @@ export function reconstructPdfPage(items: Fragment[]): Reconstructed {
   for (let i=1;i<parts.length;i++) {
     if (parts[i].y-parts[i-1].y > typical*3 && Math.abs(parts[i].x-parts[i-1].x)>typical*6) return fallback()
   }
-  const steps = lines.slice(1).map((l,i) => lines[i].y-l.y).filter(d => d>=typical*.65 && d<=typical*2)
-  const lineStep = median(steps,typical*1.25)
+  // Нормалізуємо інтервал за місцевим кеглем. Медіана всіх інтервалів
+  // завищує крок рядка, якщо у файлі переважають короткі окремі абзаци.
+  const steps = lines.slice(1).map((line, i) =>
+    (lines[i].y - line.y) / Math.max(lines[i].h, line.h)
+  ).filter(d => d >= .9 && d <= 1.9).sort((a,b) => a-b)
+  const lineStep = steps.length >= 2 ? steps[Math.floor(steps.length / 4)] : undefined
   const paragraphs: string[] = []
   let current = ''
   let runs: JSONContent[] = []
@@ -84,8 +90,11 @@ export function reconstructPdfPage(items: Fragment[]): Reconstructed {
   }
   for (let i=0;i<lines.length;i++) {
     const line=lines[i], prev=lines[i-1]
-    const split = !!prev && (prev.y-line.y > Math.max(lineStep*1.55, typical*1.8) ||
-      (line.x-prev.x > typical*.9 && line.x-prev.x < typical*4))
+    const distance = prev ? (prev.y-line.y) / Math.max(line.h, prev.h) : 0
+    const listItem = /^(?:[•▪◦]|\d{1,5}[.)])\s+\S/u.test(rendered[i])
+    const split = !!prev && (distance >= 1.95 ||
+      (lineStep !== undefined && distance >= lineStep * 1.23 && distance > 1.35) ||
+      listItem || (line.x-prev.x > typical*.9 && line.x-prev.x < typical*4))
     // Помітно більший рядок (наприклад заголовок) відділяємо від основного тексту.
     const sizeChange = !!prev && Math.max(line.h,prev.h)/Math.min(line.h,prev.h) > 1.4
     if (split || sizeChange) flush()

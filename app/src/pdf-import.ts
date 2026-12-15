@@ -1,3 +1,4 @@
+import { icon } from './icons'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerSource from 'pdfjs-dist/legacy/build/pdf.worker.mjs?raw'
 import { element } from './element'
@@ -14,7 +15,25 @@ export function isPdf(file: File) {
 }
 
 export function pdfImportMarkup() {
-  return `<dialog id="pdfImportDialog" aria-labelledby="pdfImportTitle"><h2 id="pdfImportTitle">${pl.pdfImportTitle}</h2><p id="pdfImportFilename"></p><p id="pdfImportStatus" role="status"></p><div class="pdf-import-nav"><button id="pdfImportPrev" type="button" disabled>${pl.pdfImportPrevious}</button><span id="pdfImportPage"></span><button id="pdfImportNext" type="button" disabled>${pl.pdfImportNext}</button></div><canvas id="pdfImportCanvas" hidden></canvas><div class="save-actions"><a id="pdfImportDownload" hidden>${pl.pdfImportDownload}</a><a id="pdfImportNative" target="_blank" rel="noopener noreferrer" hidden>${pl.pdfImportNative}</a><button id="pdfImportText" type="button" disabled>${pl.pdfImportText}</button><button id="pdfImportClose" type="button">${pl.close}</button></div><p>${pl.pdfImportPrintHint}</p></dialog>`
+  return `<dialog id="pdfImportDialog" aria-labelledby="pdfImportTitle">
+    <h2 id="pdfImportTitle">${pl.pdfImportTitle}</h2><p id="pdfImportFilename"></p>
+    <p id="pdfImportStatus" role="status"></p>
+    <div class="pdf-import-nav">
+      <button id="pdfImportPrev" type="button" aria-label="${pl.pdfImportPrevious}" title="${pl.pdfImportPrevious}" disabled>${icon('prev')}</button>
+      <span id="pdfImportPage" role="status"></span>
+      <button id="pdfImportNext" type="button" aria-label="${pl.pdfImportNext}" title="${pl.pdfImportNext}" disabled>${icon('next')}</button>
+      <button id="pdfMinus" type="button" aria-label="${pl.pageZoomOut}" title="${pl.pageZoomOut}" disabled>−</button>
+      <button id="pdfFit" type="button" aria-label="${pl.previewFit}" title="${pl.previewFit}" disabled>100%</button>
+      <button id="pdfPlus" type="button" aria-label="${pl.pageZoomIn}" title="${pl.pageZoomIn}" disabled>+</button>
+    </div>
+    <div id="pdfViewport" tabindex="0" role="region" aria-label="${pl.pdfImportTitle}"><canvas id="pdfImportCanvas" hidden></canvas></div>
+    <div class="save-actions">
+      <a id="pdfImportDownload" hidden>${pl.pdfImportDownload}</a>
+      <a id="pdfImportNative" target="_blank" rel="noopener noreferrer" hidden>${pl.pdfImportNative}</a>
+      <button id="pdfImportClose" type="button">${pl.close}</button>
+      <button id="pdfImportText" type="button" class="primary" disabled>${pl.pdfImportText}</button>
+    </div><p>${pl.pdfImportPrintHint}</p>
+  </dialog>`
 }
 
 let busy = false
@@ -28,6 +47,11 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
   const pageLabel = element('pdfImportPage')
   const previous = element<HTMLButtonElement>('pdfImportPrev')
   const next = element<HTMLButtonElement>('pdfImportNext')
+  const panel = element('pdfViewport')
+  const minus = element<HTMLButtonElement>('pdfMinus')
+  const fit = element<HTMLButtonElement>('pdfFit')
+  const plus = element<HTMLButtonElement>('pdfPlus')
+  let zoom = 1
   const importButton = element<HTMLButtonElement>('pdfImportText')
   const download = element<HTMLAnchorElement>('pdfImportDownload')
   const close = element<HTMLButtonElement>('pdfImportClose')
@@ -49,8 +73,7 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
     closed = true
     renderTask?.cancel()
     destroyPromise = (async () => {
-      try { await task?.destroy() } catch {}
-      if (workerUrl) URL.revokeObjectURL(workerUrl)
+      previous.onclick = next.onclick = minus.onclick = plus.onclick = fit.onclick = importButton.onclick = null
       // Затримка дає системному завантаженню прочитати оригінал.
       if (originalUrl) { const url = originalUrl; window.setTimeout(() => URL.revokeObjectURL(url), 60000) }
       download.removeAttribute('href')
@@ -59,12 +82,15 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
       native.hidden = true
       canvas.width = canvas.height = 0
       busy = false
+      try { await task?.destroy() } catch {}
+      if (workerUrl) URL.revokeObjectURL(workerUrl)
     })()
     return destroyPromise
   }
   dialog.addEventListener('close', () => void dispose(), { once: true })
   close.onclick = () => dialog.close()
-  previous.disabled = next.disabled = importButton.disabled = true
+  previous.disabled = next.disabled = minus.disabled = plus.disabled = fit.disabled = importButton.disabled = true
+  fit.textContent = '100%'
   download.hidden = native.hidden = canvas.hidden = true
   pageLabel.textContent = ''
   element('pdfImportFilename').textContent = file.name
@@ -103,18 +129,31 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
     const updateNavigation = () => {
       previous.disabled = rendering || closed || pageNumber <= 1
       next.disabled = rendering || closed || pageNumber >= pdf.numPages
+      minus.disabled = fit.disabled = rendering || closed || zoom <= 1
+      plus.disabled = rendering || closed || zoom >= 3
+      fit.textContent = Math.round(zoom * 100) + '%'
       pageLabel.textContent = pageNumber + ' / ' + pdf.numPages
     }
-    const show = async () => {
+    const show = async (oldZoom?: number) => {
       if (rendering || closed) return
       rendering = true
       importButton.disabled = true
       updateNavigation()
+      const left = panel.scrollLeft, top = panel.scrollTop
+      let page: Awaited<ReturnType<typeof pdf.getPage>> | undefined
       try {
-        const page = await pdf.getPage(pageNumber)
+        page = await pdf.getPage(pageNumber)
         if (closed || !dialog.open) return
         const base = page.getViewport({ scale: 1 })
-        const scale = Math.min(1.7, 1400 / Math.max(base.width, base.height))
+        if (!(base.width > 0 && base.height > 0) || !Number.isFinite(base.width + base.height))
+          throw Error('viewport')
+        // Збільшення перемальовує PDF з оригіналу. Обмежуємо пам’ять canvas на iOS.
+        const target = Math.max(1, panel.clientWidth) * zoom * Math.min(devicePixelRatio || 1, 3)
+        const scale = Math.min(
+          Math.max(1.5, Math.max(1080, target) / base.width),
+          4096 / Math.max(base.width, base.height),
+          Math.sqrt(6000000 / (base.width * base.height)),
+        )
         const viewport = page.getViewport({ scale })
         canvas.width = Math.ceil(viewport.width)
         canvas.height = Math.ceil(viewport.height)
@@ -123,16 +162,34 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
         const job = page.render({ canvasContext, viewport })
         renderTask = job
         await job.promise
-        if (!closed && dialog.open) { canvas.hidden = false; message.textContent = '' }
-        page.cleanup()
+        if (!closed && dialog.open) {
+          canvas.style.width = (zoom * 100) + '%'
+          canvas.hidden = false
+          message.textContent = ''
+          const factor = oldZoom ? zoom / oldZoom : 0
+          // Зберігаємо початок видимої ділянки, зокрема перший рядок короткого аркуша.
+          panel.scrollLeft = zoom === 1 ? 0 : left * factor
+          panel.scrollTop = top * factor
+        }
       } catch (error) {
+        if (!closed) canvas.hidden = true
         fail(error, 'PDF-RENDER')
       } finally {
+        page?.cleanup()
         renderTask = undefined
         rendering = false
         if (!closed) { updateNavigation(); importButton.disabled = false }
       }
     }
+    const resize = (value: number) => {
+      if (closed || rendering) return
+      const old = zoom
+      zoom = Math.min(3, Math.max(1, value))
+      if (old !== zoom) void show(old)
+    }
+    fit.onclick = () => resize(1)
+    minus.onclick = () => resize(zoom - .5)
+    plus.onclick = () => resize(zoom + .5)
     previous.onclick = () => { if (!rendering && pageNumber > 1) { pageNumber--; void show() } }
     next.onclick = () => { if (!rendering && pageNumber < pdf.numPages) { pageNumber++; void show() } }
     importButton.onclick = async () => {
@@ -146,15 +203,20 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
         let length = 0, uncertain = false, emptyPages = 0
         for (let n = 1; n <= pdf.numPages; n++) {
           const p = await pdf.getPage(n)
-          const tc = await p.getTextContent({ disableNormalization: true })
           if (closed || !dialog.open) return
-          const rebuilt = reconstructPdfPage(tc.items.filter(item => 'str' in item))
+          const tc = await p.getTextContent({ disableNormalization: true }).finally(() => p.cleanup())
+          if (closed || !dialog.open) return
+          const fragments = tc.items.filter(item => 'str' in item)
+          if (fragments.reduce((sum, item) => sum + item.str.length, length) > maxText) {
+            message.textContent = pl.pdfImportLimit
+            return
+          }
+          const rebuilt = reconstructPdfPage(fragments)
           uncertain ||= rebuilt.uncertain
           if (!rebuilt.paragraphs.some(s => s.trim())) emptyPages++
           length += rebuilt.paragraphs.reduce((sum,s) => sum + s.length + 1, 0)
           if (length > maxText) { message.textContent = pl.pdfImportLimit; return }
-          blocks.push(...pdfPageBlocks(rebuilt))
-          p.cleanup()
+          for (const block of pdfPageBlocks(rebuilt)) blocks.push(block)
           message.textContent = pl.pdfImportExtracting + ' ' + n + ' / ' + pdf.numPages
           await new Promise<void>(resolve => setTimeout(resolve, 0))
           if (closed || !dialog.open) return

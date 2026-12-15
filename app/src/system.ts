@@ -1,3 +1,4 @@
+import { chooseEncoding } from './encoding'
 import type { Editor, JSONContent } from '@tiptap/core'
 import { createEditor } from './editor'
 import { plainDocument, samePage, type PageSettings } from './document'
@@ -6,7 +7,7 @@ import { importWord } from './word-import'
 import { importMarkdown } from './markdown'
 import { readTextFile, uncertainText } from './import-quality'
 import { openPdf, isPdf } from './pdf-import'
-import { type Snapshot } from './revision'
+import { parseSnapshot, type Snapshot } from './revision'
 import { DraftStore } from './storage'
 import { DocumentSession } from './lifecycle'
 import {
@@ -62,7 +63,10 @@ export async function start() {
       switching = false
 
     let pending: (() => void) | undefined, afterSave: (() => void) | undefined
-    const snapshot = () => session.snapshot(name.value, active)
+    const snapshot = (): Snapshot => ({
+      ...session.snapshot(name.value, active),
+      ...(name.dataset.autoName === 'true' && name.value === pl.untitled ? { autoName: true } : {}),
+    })
     const fileState = element('fileState')
     function state() {
       fileState.textContent = session.dirty ? pl.fileDirty : pl.fileClean
@@ -127,14 +131,32 @@ export async function start() {
       })
     }
     active = createEditor(element('editor'), changed, onState)
+    // Створюємо нове представлення окремо. Якщо побудова не вдалася,
+    // попередній редактор, виділення й історія ще на місці.
+    function prepareEditor(content: JSONContent) {
+      const prepared = createEditor(document.createElement('div'), changed, onState, content)
+      const expected = prepared.schema.nodeFromJSON(content)
+      if (!prepared.state.doc.eq(expected)) {
+        prepared.destroy()
+        throw Error('document')
+      }
+      return prepared
+    }
+    function activate(prepared: Editor) {
+      const previous = active
+      element('editor').append(prepared.view.dom)
+      prepared.view.updateRoot()
+      active = prepared
+      previous.destroy()
+    }
     if (recovered) {
       try {
         session.validate(active, recovered.content)
+        const prepared = prepareEditor(recovered.content)
         session.restore(recovered)
-        name.value = recovered.title
-        name.dataset.autoName = 'false'
-        active.destroy()
-        active = createEditor(element('editor'), changed, onState, recovered.content)
+        name.value = recovered.autoName ? pl.untitled : recovered.title
+        name.dataset.autoName = String(!!recovered.autoName)
+        activate(prepared)
         localSaved = !warning
         status.textContent = pl.recovered
         draft.textContent = warning ? pl.recoveryWarning : pl.draftSaved
@@ -185,6 +207,7 @@ export async function start() {
       name.dataset.autoName = 'false'
       changed()
     })
+    let opened = 0
     async function replace(
       content: JSONContent,
       title: string,
@@ -193,7 +216,10 @@ export async function start() {
       autoName = false,
     ) {
       if (switching) return
+      const ticket = ++opened
       try {
+        // Не відкриваємо документ, який локальне сховище потім не зможе прочитати.
+        parseSnapshot(session.revision.snapshot(title, content, restored?.page ?? page))
         session.validate(active, content)
       } catch {
         health.record('document')
@@ -209,18 +235,25 @@ export async function start() {
         status.textContent = store.conflicted ? pl.draftConflict : pl.draftError
         return
       }
-      if (session.generation !== before) {
+      if (ticket !== opened || session.generation !== before) {
         switching = false
         status.textContent = pl.changedDuringSwitch
         return
       }
+      try {
+        const prepared = prepareEditor(content)
+        if (restored) session.restore(restored)
+        else session.reset(page)
+        activate(prepared)
+      } catch {
+        switching = false
+        health.record('document')
+        status.textContent = pl.openError
+        return
+      }
       sequence++
-      active.destroy()
-      if (restored) session.restore(restored)
-      else session.reset(page)
       name.value = title
       name.dataset.autoName = String(autoName)
-      active = createEditor(element('editor'), changed, onState, content)
       syncPage()
       needsDraft = true
       localSaved = false
@@ -267,13 +300,17 @@ export async function start() {
       const selected = file.files?.[0]
       file.value = ''
       if (!selected) return
+      const before = session.generation
+      const ticket = ++opened
+      function stale() {
+        if (ticket !== opened) return true
+        if (session.generation === before) return false
+        status.textContent = pl.changedDuringSwitch
+        return true
+      }
       if (isPdf(selected)) {
-        const before = session.generation
         await openPdf(selected, (content) => {
-          if (session.generation !== before) {
-            status.textContent = pl.changedDuringSwitch
-            return
-          }
+          if (stale()) return
           requestReplace(() => void replace(content,
             selected.name.replace(/\.pdf$/i, '').slice(0, 100) || pl.untitled))
         })
@@ -290,16 +327,28 @@ export async function start() {
         status.textContent = pl.tooLarge
         return
       }
-      const before = session.generation
       try {
-        const decoded = word ? null : await readTextFile(selected)
-        if (session.generation !== before) return
-        if (decoded && (decoded.uncertain || uncertainText(decoded.text)) && !window.confirm(pl.importEncodingWarning)) return
+        let text = ''
+        if (!word) {
+          const bytes = new Uint8Array(await selected.arrayBuffer())
+          const decoded = await readTextFile(bytes)
+          if (stale()) return
+          if (decoded.uncertain || uncertainText(decoded.text)) {
+            const chosen = await chooseEncoding(bytes)
+            if (chosen === null || stale()) return
+            text = chosen
+          } else text = decoded.text
+          // Обмеження сховища у 100 000 вузлів до створення великого масиву абзаців.
+          if ((text.match(/\r\n?|\n/g)?.length ?? 0) >= 99999) {
+            status.textContent = pl.tooLarge
+            return
+          }
+        }
         const result = word
           ? await importWord(selected)
-          : markdown ? { ...importMarkdown(decoded!.text), page: undefined }
-          : { content: plainDocument(decoded!.text), limited: false, page: undefined }
-        if (session.generation !== before) return
+          : markdown ? { ...importMarkdown(text), page: undefined }
+          : { content: plainDocument(text), limited: false, page: undefined }
+        if (stale()) return
         session.validate(active, result.content)
         if (result.limited && !window.confirm(markdown ? pl.markdownLimited : pl.importLimited)) return
         requestReplace(
@@ -312,6 +361,7 @@ export async function start() {
             ),
         )
       } catch (e) {
+        if (stale()) return
         health.record('document')
         status.textContent =
           e instanceof Error && e.message === 'unsupported' ? pl.unsupportedWord : pl.openError
@@ -333,14 +383,14 @@ export async function start() {
           button.className = 'recovery-item'
           const title = document.createElement('strong')
           title.textContent =
-            (s.id.startsWith('conflict-') ? pl.otherTab + ' · ' : '') + (s.title || pl.untitled)
+            (s.id.startsWith('conflict-') ? pl.otherTab + ' · ' : '') + (s.autoName ? pl.untitled : s.title || pl.untitled)
           const date = document.createElement('small')
           date.textContent = new Date(s.updatedAt).toLocaleString(locale)
           button.append(title, date)
           button.disabled = s.id === session.revision.id
           button.onclick = () => {
             recoveryDialog.close()
-            requestReplace(() => void replace(s.content, s.title, s))
+            requestReplace(() => void replace(s.content, s.autoName ? pl.untitled : s.title, s, undefined, !!s.autoName))
           }
           list.append(button)
         }
@@ -362,7 +412,13 @@ export async function start() {
           void flush()
           const action = afterSave
           afterSave = undefined
-          if (action) window.setTimeout(action, 0)
+          if (action) {
+            const savedAt = session.generation
+            window.setTimeout(() => {
+              if (savedAt === session.generation) action()
+              else status.textContent = pl.changedDuringSwitch
+            }, 0)
+          }
         } else if (afterSave) status.textContent = pl.fullSaveRequired
       },
       () => {

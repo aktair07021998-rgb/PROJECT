@@ -1,3 +1,4 @@
+import { icon } from './icons'
 import type { Editor } from '@tiptap/core'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { pageDecorationKey } from './editor'
@@ -18,10 +19,11 @@ export function pageOptions() {
 export function workspaceMarkup() {
   return `<section class="workspace" aria-label="${pl.workspace}">
   <div class="workspace-tools page-tools">
-    <div class="page-tool-group page-format-group"><select id="quickPageSize" aria-label="${pl.pageSize}" title="${pl.pageSize}">${pageOptions()}</select>
-    <button id="pageText" type="button" aria-label="${pl.pageTextMode}" title="${pl.pageTextMode}" aria-pressed="false">${pl.pageTextShort}</button><button id="pageFit" type="button" aria-pressed="true">${pl.pageFit}</button></div>
+    <div class="page-tool-group page-format-group"><div class="page-choice"><span id="pageChoiceLabel" aria-hidden="true"></span>${icon('down')}<select id="quickPageSize" aria-label="${pl.pageSize}" title="${pl.pageSize}">${pageOptions()}</select></div>
+    <button id="pageText" type="button" aria-label="${pl.pageTextMode}" title="${pl.pageTextMode}" aria-pressed="false">${icon('text')}<span class="long-label">${pl.pageTextShort}</span></button><button id="pageFit" type="button" aria-pressed="true" aria-label="${pl.pageFit}">${icon('fit')}<span class="long-label">${pl.pageFit}</span></button></div>
     <div class="page-tool-group page-zoom-group"><button id="pageMinus" type="button" title="${pl.pageZoomOut}" aria-label="${pl.pageZoomOut}">−</button><output id="pageScale" aria-label="${pl.pageScaleLabel}" aria-live="off">100%</output><button id="pagePlus" type="button" title="${pl.pageZoomIn}" aria-label="${pl.pageZoomIn}">+</button><button id="pageActual" type="button" aria-label="${pl.pageActual}" title="${pl.pageActual}" aria-pressed="false">1:1</button>
-    <details class="page-info"><summary aria-label="${pl.pageInfo}" title="${pl.pageInfo}">ⓘ</summary><p id="pageModeNote" class="page-flow-note">${pl.pageFlow}</p></details></div>
+    <button id="paperTheme" type="button" aria-pressed="false" aria-label="${pl.lightPaper}" title="${pl.lightPaper}">${icon('sun')}${icon('moon')}</button>
+    <details class="page-info"><summary aria-label="${pl.pageInfo}" title="${pl.pageInfo}">${icon('info')}</summary><p id="pageModeNote" class="page-flow-note">${pl.pageFlow}</p></details></div>
   </div>
   <div id="paperTrack" class="paper-track"><div id="paperStage" class="paper-stage"><div id="paperShell" class="paper-shell"><div id="pageSheets" aria-hidden="true"></div><div id="editor" class="paper"></div></div></div></div>
 </section>`
@@ -42,6 +44,7 @@ export function bindWorkspace(
     textMode = element('pageText'),
     note = element('pageModeNote')
   let writing = matchMedia('(max-width: 600px)').matches,
+    readingScale = 1,
     fitMode = true,
     zoom = 1,
     scale = 1,
@@ -58,7 +61,11 @@ export function bindWorkspace(
     element('pageCount').textContent = pl.pageCount + ' ≈ ' + lastCount
     element('pageCount').title = approx ? pl.pageApprox : pl.pageFlow
   }
+  let sheetKey = ''
   function renderSheets(p: PageSettings, h: number, count: number) {
+    const signature = [h, count, p.guides, p.numbers].join(':')
+    if (signature === sheetKey) return
+    sheetKey = signature
     const frag = document.createDocumentFragment()
     for (let i = 0; i < count; i++) {
       const sheet = document.createElement('div')
@@ -89,6 +96,10 @@ export function bindWorkspace(
       pageDecorationKey.getState(editor.state)?.find().length === specs.length
     )
       return
+    if (!specs.length && !pageDecorationKey.getState(editor.state)?.find().length) {
+      lastDecor = key
+      return
+    }
     lastDecor = key
     const set = DecorationSet.create(
       editor.state.doc,
@@ -241,7 +252,9 @@ export function bindWorkspace(
     }
     try {
       for (const el of clone.querySelectorAll('p')) {
-        const { lines, start, end } = lineRects(el)
+        // Для абзацу, що повністю вміщується, межі окремих рядків не потрібні.
+        if (el.getBoundingClientRect().bottom - base + shift <= endOfPage() + 0.25) continue
+        const { lines } = lineRects(el)
         let firstPos = posAt(el, 0) - 1
         // Маркер списку залишається з першим абзацом.
         if (el.parentElement?.tagName === 'LI' && el.parentElement.firstElementChild === el)
@@ -275,8 +288,12 @@ export function bindWorkspace(
       [wm, hm] = pageDimensions(p),
       width = wm * px,
       height = hm * px
-    select.value = p.size
-    shell.style.width = width + 'px'
+    if (select.value !== p.size) select.value = p.size
+    const label = element('pageChoiceLabel')
+    const short = p.size === 'CUSTOM' ? pl.shortCustom : p.size === 'LETTER' ? 'Letter' : p.size
+    if (label.textContent !== short) label.textContent = short
+    select.title = pl.pageSize + ' · ' + wm + ' × ' + hm + ' mm'
+    shell.style.width = writing ? '100%' : width + 'px'
     shell.style.setProperty('--sheet-height', height + 'px')
     for (const edge of pageEdges) shell.style.setProperty('--sheet-' + edge, p[edge] * px + 'px')
     const editor = getEditor()
@@ -298,7 +315,7 @@ export function bindWorkspace(
     }
     track.classList.toggle('writing-mode', writing)
     textMode.setAttribute('aria-pressed', String(writing))
-    note.textContent = writing ? pl.pageTextNote : pl.pageFlow
+    note.textContent = (writing ? pl.pageTextNote : pl.pageFlow) + ' ' + pl.paperHint
     if (writing) {
       scale = 1
       shell.style.width = '100%'
@@ -306,7 +323,9 @@ export function bindWorkspace(
       shell.style.transform = 'none'
       stage.style.width = '100%'
       stage.style.height = 'auto'
-      scaleLabel.textContent = '100%'
+      track.style.setProperty('--reading-scale', String(readingScale))
+      track.classList.toggle('reading-zoom', readingScale !== 1)
+      scaleLabel.textContent = Math.round(readingScale * 100) + '%'
       fit.setAttribute('aria-pressed', 'false')
       actual.setAttribute('aria-pressed', 'false')
       updateCount()
@@ -352,6 +371,7 @@ export function bindWorkspace(
     sync()
   }
   textMode.onclick = () => {
+    if (writing) readingScale = 1
     writing = true
     sync()
     track.scrollLeft = 0
@@ -369,7 +389,11 @@ export function bindWorkspace(
     sync()
   }
   function adjust(n: number) {
-    writing = false
+    if (writing) {
+      readingScale = Math.max(.8, Math.min(2, Math.round((readingScale + n) * 10) / 10))
+      sync()
+      return
+    }
     zoom = Math.max(0.15, Math.min(2, Math.round((scale + n) * 100) / 100))
     fitMode = false
     sync()

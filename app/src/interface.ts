@@ -1,3 +1,6 @@
+import { encodingMarkup } from './encoding'
+import { icon } from './icons'
+import { bindReading, paperColors } from './reading'
 import { findMatches, showMatch, replaceMatches } from './editor'
 import { pageMarkup } from './save'
 import { version as appVersion } from '../package.json'
@@ -29,14 +32,18 @@ export function mount(root: HTMLElement) {
   // У шаблоні тільки статичні рядки локалізації, не користувацький вміст.
   root.innerHTML = `
     <header>
-      <div class="top"><strong>${pl.title}</strong><div class="version-tools"><select id="uiLanguage" aria-label="${pl.language}" title="${pl.language}"><option value="pl" lang="pl">PL</option><option value="uk" lang="uk">UA</option></select><button id="historyOpen" type="button" class="version" aria-haspopup="dialog" aria-label="${pl.historyTitle}" title="${pl.historyTitle}">${appVersion}<span class="prototype-label"> • ${pl.prototype}</span></button><button id="systemOpen" type="button" aria-label="${pl.systemTitle}" title="${pl.systemTitle}">⚙</button></div></div>
+      <div class="top"><strong>${icon("book")}<span class="long-label">${pl.title}</span><span class="short-label">${pl.shortTitle}</span></strong><div class="version-tools"><select id="uiLanguage" aria-label="${pl.language}" title="${pl.language}"><option value="pl" lang="pl">PL</option><option value="uk" lang="uk">UA</option></select><button id="historyOpen" type="button" class="version" aria-haspopup="dialog" aria-label="${pl.historyTitle}" title="${pl.historyTitle}">${appVersion}<span class="prototype-label"> • ${pl.prototype}</span></button><button id="systemOpen" type="button" aria-label="${pl.systemTitle}" title="${pl.systemTitle}">${icon('settings')}</button></div></div>
       <div class="row file-tools"><input id="name" aria-label="${pl.name}" value="${pl.untitled}" data-auto-name="true" maxlength="100">
-        <button id="new" type="button"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span class="header-label">${pl.new}</span></button>
-        <button id="open" type="button" title="${pl.openHint}"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="header-label">${pl.open}</span></button>
-        <button id="save" type="button" class="primary"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12l2 2v16H5zM8 3v6h8V3M8 21v-8h8v8"/></svg><span class="header-label">${pl.save}</span></button><button id="findOpen" type="button" title="${pl.findTitle}"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span class="header-label">${pl.findTitle}</span></button><button id="pageOpen" type="button"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg><span class="header-label">${pl.pageTitle}</span></button><button id="recoveryOpen" type="button" title="${pl.recoveryTitle}"><svg class="header-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a9 9 0 1 1 1 10M3 3v5h5M12 7v5l3 2"/></svg><span class="header-label">${pl.recoveryButton}</span></button>
+        <button id="new" type="button">${icon('new')}<span>${pl.new}</span></button>
+        <button id="open" type="button" title="${pl.openHint}">${icon('open')}<span>${pl.open}</span></button>
+        <button id="save" type="button" class="primary">${icon('save')}<span>${pl.save}</span></button>
+        <button id="findOpen" type="button" aria-label="${pl.findTitle}" title="${pl.findTitle}">${icon('search')}<span class="long-label">${pl.findTitle}</span></button>
+        <button id="pageOpen" type="button" aria-label="${pl.pageTitle}">${icon('print')}<span class="long-label">${pl.pageTitle}</span><span class="short-label">${pl.shortPrint}</span></button>
+        <button id="recoveryOpen" type="button" aria-label="${pl.recoveryButton}" title="${pl.recoveryTitle}">${icon('copies')}<span class="long-label">${pl.recoveryButton}</span><span class="short-label">${pl.shortCopies}</span></button>
+        <button id="toolToggle" type="button" aria-expanded="false" aria-controls="formatTools"><span aria-hidden="true">Aa</span>${icon('down')}</button>
         <input id="file" type="file" accept=".txt,.docx,.pdf,.md,.markdown,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" hidden>
       </div>
-      <button id="toolToggle" type="button" aria-expanded="false" aria-controls="formatTools">${pl.expandTools}</button><div id="formatTools" class="row toolbar" aria-label="${pl.formatting}"><div class="tool-group type-tools">
+      <div id="formatTools" class="row toolbar" aria-label="${pl.formatting}"><div class="tool-group type-tools">
         <label>${pl.font}<select id="font" hidden>${fontOptions()}</select><button id="fontPicker" type="button" aria-haspopup="dialog" aria-label="${pl.font}" title="${pl.font}"><span id="fontPickerValue">${pl.fontDefault}</span><span aria-hidden="true">⌄</span></button></label>
         <label>${pl.size}<select id="size">${sizeOptions()}</select></label>
         <button id="bold" type="button" title="${pl.bold}" aria-label="${pl.bold}" aria-pressed="false"><b>B</b></button>
@@ -47,21 +54,23 @@ export function mount(root: HTMLElement) {
         <label>${pl.alignment}<select id="align"><option value="left">${pl.left}</option><option value="center">${pl.center}</option><option value="right">${pl.right}</option><option value="justify">${pl.justify}</option></select></label>
         </div><div class="tool-group paragraph-tools"><button id="bullet" type="button" aria-pressed="false">${pl.bullet}</button>
         <button id="ordered" type="button" aria-pressed="false">${pl.ordered}</button>
-        <button id="paragraphOpen" type="button">${pl.paragraphTitle}</button></div><div class="tool-group history-tools"><button id="clearFormatting" type="button">${pl.clearFormatting}</button><button id="undo" type="button">${pl.undo}</button><button id="redo" type="button">${pl.redo}</button></div>
+        <button id="paragraphOpen" type="button">${pl.paragraphTitle}</button></div><div class="tool-group history-tools"><button id="clearFormatting" type="button">${pl.clearFormatting}</button><button id="undo" type="button" aria-label="${pl.undo}">${icon('undo')}</button><button id="redo" type="button" aria-label="${pl.redo}">${icon('redo')}</button></div>
       </div>
-      <p class="warning">${pl.warning}</p>
+      <p class="warning" title="${pl.warning}"><span class="long-label">${pl.warning}</span><span class="short-label">${pl.localHint}</span></p>
     </header>
     <main>${workspaceMarkup()}</main>
-    <footer id="infoBar" data-expanded="false"><div class="info-primary"><span id="draftSummary" data-state="unknown">${pl.infoUnknown}</span><span id="pageCount"></span><button id="infoToggle" type="button" aria-controls="infoDetails" aria-expanded="false" title="${pl.infoToggle}" aria-label="${pl.infoToggle}">⌃</button><button id="helpOpen" type="button" title="${pl.helpTitle}" aria-label="${pl.helpTitle}">?</button></div><div id="infoDetails" class="info-states"><span id="wordCount" aria-label="${pl.countHint}"></span><span id="fileState" aria-live="polite"></span><div id="status" role="status">${pl.ready}</div><span id="draftStatus" role="status"></span></div></footer>${historyMarkup()}${pdfImportMarkup()}${systemMarkup()}${saveMarkup()}${pageMarkup()}${findMarkup()}${sizeMarkup()}${helpMarkup()}${paragraphMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
+    <footer id="infoBar" data-expanded="false"><div class="info-primary"><span id="draftSummary" data-state="unknown">${pl.infoUnknown}</span><span id="pageCount"></span><button id="focusMode" type="button" title="${pl.focusMode}" aria-label="${pl.focusMode}" aria-pressed="false">${icon('expand')}${icon('collapse')}</button><button id="infoToggle" type="button" aria-controls="infoDetails" aria-expanded="false" title="${pl.infoToggle}" aria-label="${pl.infoToggle}">⌃</button><button id="helpOpen" type="button" title="${pl.helpTitle}" aria-label="${pl.helpTitle}">${icon('help')}</button></div><div id="infoDetails" class="info-states"><span id="wordCount" aria-label="${pl.countHint}"></span><span id="fileState" aria-live="polite"></span><div id="status" role="status">${pl.ready}</div><span id="draftStatus" role="status"></span></div></footer>${historyMarkup()}${encodingMarkup()}${pdfImportMarkup()}${systemMarkup()}${saveMarkup()}${pageMarkup()}${findMarkup()}${sizeMarkup()}${helpMarkup()}${paragraphMarkup()}<dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">${pl.replaceTitle}</h2><p>${pl.replace}</p><div class="save-actions"><button id="replaceCancel">${pl.cancel}</button><button id="replaceDiscard">${pl.discard}</button><button id="replaceSave" class="primary">${pl.save}</button></div></dialog><dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">${pl.recoveryTitle}</h2><p>${pl.recoveryHint}</p><div id="recoveryList"></div><div class="save-actions"><button id="recoveryClose">${pl.close}</button></div></dialog>`
 }
 export function bindFormatting(current: () => Editor) {
   setupCompactInfo()
+  bindReading(() => renderFormatting(current()))
   const toggle = element('toolToggle')
   const tools = element('formatTools')
   const refresh = () => {
     const expanded = tools.classList.contains('show-tools')
     toggle.setAttribute('aria-expanded', String(expanded))
-    toggle.textContent = expanded ? pl.collapseTools : pl.expandTools
+    toggle.title = expanded ? pl.collapseTools : pl.expandTools
+    toggle.setAttribute('aria-label', toggle.title)
   }
   toggle.onclick = () => {
     tools.classList.toggle('show-tools')
@@ -202,7 +211,7 @@ export function renderFormatting(editor: Editor) {
     element<HTMLSelectElement>('font').value = chosenStyle(editor, 'fontFamily')
   if (document.activeElement?.id !== 'size' && document.activeElement?.id !== 'customSize')
     renderSize(element<HTMLSelectElement>('size'), chosenStyle(editor, 'fontSize'))
-  showColor('color', chosenStyle(editor, 'color') || '#f2f4f7')
+  showColor('color', chosenStyle(editor, 'color') || paperColors().ink)
   showColor('highlight', chosenStyle(editor, 'backgroundColor') || '')
   if (document.activeElement?.id !== 'align')
     element<HTMLSelectElement>('align').value = editor.getAttributes('paragraph').textAlign || 'left'
@@ -211,6 +220,9 @@ export function renderFormatting(editor: Editor) {
 const countCache = new WeakMap<Editor, { doc: Editor['state']['doc']; label: string }>()
 export function renderCount(editor: Editor) {
   const target = document.getElementById('wordCount')
+  const host = element('editor')
+  if (host.dataset.hint !== pl.emptyHint) host.dataset.hint = pl.emptyHint
+  host.classList.toggle('empty-document', editor.isEmpty)
   if (!target) return
   let value = countCache.get(editor)
   if (value?.doc !== editor.state.doc) {

@@ -1,3 +1,4 @@
+import { paperColors } from './reading'
 import { contrast } from './ink'
 import { pl } from './locale'
 
@@ -39,10 +40,8 @@ const backgrounds = [
   '#0f766e',
   '#8b4513',
 ]
-const paperColor = '#111316'
-const defaultText = '#f2f4f7'
 function usableBackground(background: string, text: string) {
-  return contrast(background, text) >= 4.5 && contrast(background, paperColor) >= 1.5
+  return contrast(background, text) >= 4.5 && contrast(background, paperColors().paper) >= 1.5
 }
 const valid = (value: string) => /^#[0-9a-f]{6}$/i.test(value)
 function button(id: PaletteId) {
@@ -77,12 +76,13 @@ export function showColor(id: PaletteId, value: string) {
     (safe || (id === 'highlight' ? pl.noBackground : pl.defaultColor))
   const sample = b.querySelector<HTMLElement>('.palette-sample')!
   sample.style.background = safe || ''
+  if (id === 'color') panel(id).querySelector<HTMLElement>('.palette-default .palette-sample')!.style.background = paperColors().ink
   sample.classList.toggle('no-color', !safe)
 }
 
 export function bindPalettes(apply: (id: PaletteId, value: string, control: HTMLElement) => void) {
   let opened: PaletteId | null = null
-  const textColor = () => button('color').dataset.color || defaultText
+  const textColor = () => button('color').dataset.color || paperColors().ink
   function filterBackgrounds() {
     const menu = panel('highlight')
     let count = 0

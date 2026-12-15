@@ -52,3 +52,18 @@ export function printInkRules(adjust: boolean) {
   }
   return '@media print{' + [...rules].join('') + '}'
 }
+
+// Зсуваємо відтінок до чорного або білого тільки за недостатнього контрасту.
+export function screenInk(color: string, background: string) {
+  if (contrast(color, background) >= 4.5) return color
+  const target = paperInk(background)
+  const channels = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
+  if (Math.max(...channels) - Math.min(...channels) < 12) return target
+  for (let step = 1; step <= 10; step++) {
+    const mixed = '#' + channels.map(c =>
+      Math.round(c + ((target === '#ffffff' ? 255 : 0) - c) * step / 10).toString(16).padStart(2, '0')
+    ).join('')
+    if (contrast(mixed, background) >= 4.5) return mixed
+  }
+  return target
+}

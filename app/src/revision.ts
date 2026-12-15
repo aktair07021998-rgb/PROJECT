@@ -6,6 +6,7 @@ export type Snapshot = {
   id: string
   revision: number
   title: string
+  autoName?: boolean
   content: JSONContent
   savedRevision: number
   createdAt: number
@@ -68,6 +69,7 @@ export function parseSnapshot(raw: unknown): Snapshot {
     revision: Number(s.revision),
     savedRevision: Number(s.savedRevision),
     title: s.title,
+    ...(s.autoName === true ? { autoName: true } : {}),
     content,
     page: parsePage(s.page),
     createdAt: s.schemaVersion === 2 ? Number(s.createdAt) : now,

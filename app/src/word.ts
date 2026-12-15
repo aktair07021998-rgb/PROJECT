@@ -1,3 +1,4 @@
+import { asHex } from './ink'
 import { paragraphValues, twips } from './paragraph-values'
 import { paperInk, defaultPage, mmToTwip, pageDimensions, type PageSettings } from './document'
 import type { JSONContent } from '@tiptap/core'
@@ -21,8 +22,7 @@ const alignment = {
   right: AlignmentType.RIGHT,
   justify: AlignmentType.JUSTIFIED,
 }
-const hex = (value: unknown) =>
-  typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1).toUpperCase() : undefined
+const hex = (value: unknown) => asHex(value)?.slice(1).toUpperCase()
 
 function runs(nodes: JSONContent[] = []): TextRun[] {
   return nodes.flatMap((node) => {
