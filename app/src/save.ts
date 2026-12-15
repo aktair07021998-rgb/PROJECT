@@ -1,14 +1,14 @@
 import { pageOptions } from './workspace'
 import { hasFaintText, printInkRules } from './ink'
-import type { Editor } from '@tiptap/core'
-import { safeName, defaultPage, parsePage, pageEdges, pageDimensions, type PageSettings } from './document'
+import { safeName, exportText, defaultPage, parsePage, pageEdges, pageDimensions, type PageSettings } from './document'
 import { wordBlob } from './word'
 import { exportMarkdown } from './markdown'
 import { pdfBlob, makePdf } from './pdf'
+import { PdfError } from './pdf-output'
 import type { Snapshot } from './revision'
 import { pl } from './locale'
 
-import { saveFile, canceled, type Format } from './file-save'
+import { saveFile, fileLink, type Format } from './file-save'
 export type { Format } from './file-save'
 
 export function saveMarkup() {
@@ -22,13 +22,15 @@ export function saveMarkup() {
       <label class="format-choice"><input type="radio" name="saveFormat" value="txt"><span><strong>${pl.txtLabel}</strong><small>${pl.txtDescription}</small></span></label>
     </fieldset>
     <div id="saveInk" class="ink-choice" hidden><label><input id="saveContrast" type="checkbox"> ${pl.paperContrast}</label><p>${pl.contrastNote}</p></div>
-    <div id="saveFallback" hidden><p id="saveNotice" role="status"></p><a id="saveDownload" class="save-download" hidden>${pl.downloadReady}</a></div>
+    <div id="saveFallback" hidden><p id="saveNotice" role="status"></p>
+      <a id="saveDownload" class="save-download" hidden>${pl.downloadReady}</a>
+      <a id="saveOpenPdf" class="save-download" target="_blank" rel="noopener noreferrer" hidden>${pl.pageOpenPDF}</a>
+    </div>
     <div class="save-actions"><button type="button" id="saveCancel">${pl.cancel}</button><button type="submit" class="primary" id="saveConfirm">${pl.save}</button></div>
   </form></dialog>`
 }
 
 export function bindSave(
-  current: () => Editor,
   title: () => string,
   report: (message: string) => void,
   snapshot: () => Snapshot,
@@ -45,31 +47,33 @@ export function bindSave(
   const notice = document.getElementById('saveNotice')!
   const download = document.getElementById('saveDownload') as HTMLAnchorElement
   const cancel = document.getElementById('saveCancel') as HTMLButtonElement
-  let url: string | undefined
+  const openPdf = document.getElementById('saveOpenPdf') as HTMLAnchorElement
+  const file = fileLink(download, openPdf)
   let busy = false
   const ink = document.getElementById('saveInk')!
   const contrast = document.getElementById('saveContrast') as HTMLInputElement
   function updateFormat() {
     const pdf = new FormData(form).get('saveFormat') === 'pdf'
-    confirm.textContent = pdf ? pl.printPDF : pl.save
+    const label = pdf ? pl.printPDF : pl.save
+    if (confirm.textContent !== label) confirm.textContent = label
     ink.hidden = !pdf || !hasFaintText(snapshot().content)
   }
   function resetFallback() {
-    if (url) URL.revokeObjectURL(url)
-    url = undefined
-    download.removeAttribute('href')
-    download.hidden = true
+    file.clear()
     fallback.hidden = true
     notice.textContent = ''
   }
   function offer(blob: Blob, filename: string) {
-    resetFallback()
-    url = URL.createObjectURL(blob)
+    const url = file.create(blob)
     download.href = url
     download.download = filename
     download.hidden = false
     fallback.hidden = false
-    notice.textContent = pl.pickerUnavailable
+    if (blob.type === 'application/pdf') {
+      openPdf.href = url
+      openPdf.hidden = false
+      notice.textContent = pl.pdfReady
+    } else notice.textContent = pl.pickerUnavailable
     download.focus()
   }
   download.onclick = () => {
@@ -95,7 +99,11 @@ export function bindSave(
   cancel.onclick = () => {
     if (!busy) dialog.close()
   }
-  form.addEventListener('change', () => {
+  contrast.addEventListener('change', resetFallback)
+  form.addEventListener('change', (event) => {
+    // У WebKit change назви спливає між pointerdown і pointerup. Заміна
+    // текстового вузла кнопки в цей момент скасовує click і submit.
+    if (!(event.target instanceof HTMLInputElement) || event.target.name !== 'saveFormat') return
     resetFallback()
     updateFormat()
   })
@@ -104,16 +112,16 @@ export function bindSave(
     if (busy) return
     const format = new FormData(form).get('saveFormat') as Format
     const filename = safeName(name.value, format, pl.fallbackName)
-    const editor = current()
+    const paperContrast = contrast.checked
     const saved = snapshot()
     const content = saved.content
-    const text = format === 'txt' ? editor.getText({ blockSeparator: '\n' }) : ''
     resetFallback()
     busy = true
     button.disabled = true
     confirm.disabled = true
     cancel.disabled = true
     name.disabled = true
+    contrast.disabled = true
     for (const input of form.querySelectorAll<HTMLInputElement>('input[type=radio]')) input.disabled = true
     try {
       const result = await saveFile(
@@ -125,10 +133,10 @@ export function bindSave(
             : format === 'pdf'
               ? pdfBlob(content, filename.replace(/\.pdf$/i, ''), {
                   ...(saved.page ?? defaultPage()),
-                  paperContrast: contrast.checked,
+                  paperContrast,
                 })
               : format === 'md' ? Promise.resolve(new Blob([exportMarkdown(content)], { type: 'text/markdown;charset=utf-8' }))
-              : Promise.resolve(new Blob([text], { type: 'text/plain;charset=utf-8' })),
+              : Promise.resolve(new Blob([exportText(content)], { type: 'text/plain;charset=utf-8' })),
         offer,
       )
       if (result === 'saved') {
@@ -141,18 +149,17 @@ export function bindSave(
         notice.textContent = pl.saveCanceled
       }
     } catch (e) {
-      if (!canceled(e)) {
-        fallback.hidden = false
-        notice.textContent = pl.saveError
-        report(pl.saveError)
-        failure('file')
-      }
+      fallback.hidden = false
+      notice.textContent = e instanceof PdfError ? pl.saveError + ' (' + e.message + ')' : pl.saveError
+      report(pl.saveError)
+      failure('file')
     } finally {
       busy = false
       button.disabled = false
       confirm.disabled = false
       cancel.disabled = false
       name.disabled = false
+      contrast.disabled = false
       for (const input of form.querySelectorAll<HTMLInputElement>('input[type=radio]'))
         input.disabled = false
     }
@@ -182,8 +189,7 @@ export function bindPageTools(
   const frame = el<HTMLIFrameElement>('previewFrame'),
     link = el<HTMLAnchorElement>('previewLink'),
     status = el('previewStatus')
-  let url: string | undefined,
-    serial = 0
+  let serial = 0
   const custom = el('pageCustomFields'),
     width = el<HTMLInputElement>('pageCustomWidth'),
     height = el<HTMLInputElement>('pageCustomHeight')
@@ -192,6 +198,7 @@ export function bindPageTools(
     guides = el<HTMLInputElement>('pageGuides')
   const contrast = el<HTMLInputElement>('pageContrast'),
     download = el<HTMLAnchorElement>('previewDownload')
+  const file = fileLink(download, link)
   const decimal = (n: number) => String(n).replace('.', ',')
   const number = (field: HTMLInputElement) => {
     const raw = field.value.trim().replace(',', '.')
@@ -257,12 +264,7 @@ export function bindPageTools(
     serial++
     frame.removeAttribute('src')
     frame.hidden = true
-    link.removeAttribute('href')
-    link.hidden = true
-    download.hidden = true
-    download.removeAttribute('href')
-    if (url) URL.revokeObjectURL(url)
-    url = undefined
+    file.clear()
   }
   el('previewClose').onclick = () => preview.close()
   preview.addEventListener('close', clearPreview)
@@ -276,7 +278,7 @@ export function bindPageTools(
     try {
       const { blob, pages } = await makePdf(s.content, s.title, s.page)
       if (ticket !== serial || !preview.open) return
-      url = URL.createObjectURL(blob)
+      const url = file.create(blob)
       frame.src = url
       frame.hidden = false
       link.href = url
@@ -285,9 +287,9 @@ export function bindPageTools(
       download.download = safeName(s.title, 'pdf', pl.fallbackName)
       download.hidden = false
       status.textContent = pl.pdfPages + ' ' + pages
-    } catch {
+    } catch (e) {
       failure('preview')
-      if (ticket === serial) status.textContent = pl.pagePreviewError
+      if (ticket === serial) status.textContent = pl.pagePreviewError + (e instanceof PdfError ? ' (' + e.message + ')' : '')
     }
   }
   const style = document.createElement('style')

@@ -49,8 +49,7 @@ test('PDF: пошкоджений файл не замінює активний 
   await expect(editor).toHaveText('Zachowaj tekst')
 })
 
-test('PDF: повторне відкриття власного PDF з PL/UA', async ({ page, browserName }) => {
-  test.skip(browserName === 'webkit', 'Попередній WebKit тест експорту не отримав файл; імпорт перевіряється окремо на fixture. Відкритий дефект експорту.')
+test('PDF: повторне відкриття власного PDF з PL/UA', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }))
   const editor = page.locator('.tiptap')
@@ -59,8 +58,12 @@ test('PDF: повторне відкриття власного PDF з PL/UA', a
   await page.locator('input[name=saveFormat][value=pdf]').check()
   await page.locator('#saveName').fill('Roundtrip')
   await page.locator('#saveConfirm').click()
+  await expect(page.locator('#saveDownload')).toBeVisible()
+  await expect(page.locator('#saveDownload')).toHaveAttribute('href', /^blob:/)
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#saveDownload').click()])
+  expect(download.suggestedFilename()).toBe('Roundtrip.pdf')
   const buffer = await readFile((await download.path())!)
+  expect(buffer.subarray(0, 5).toString()).toBe('%PDF-')
   await page.locator('#saveCancel').click()
   await page.locator('#new').click()
   await expect(page.locator('#replaceDialog')).toBeVisible()

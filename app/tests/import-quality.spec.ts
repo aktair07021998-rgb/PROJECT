@@ -1,3 +1,4 @@
+import './export-roundtrip'
 import { test, expect } from '@playwright/test'
 import { reconstructPdfPage, pdfDocument, pdfPageBlocks, type Fragment } from '../src/pdf-structure'
 import { importMarkdown } from '../src/markdown'

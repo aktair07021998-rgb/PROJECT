@@ -4,6 +4,7 @@ import { paragraphValues } from './paragraph-values'
 import type { JSONContent } from '@tiptap/core'
 import pdfMake from 'pdfmake/build/pdfmake'
 import fonts from 'pdfmake/build/vfs_fonts'
+import { collectPdf, registerFonts } from './pdf-output'
 let fontsReady = false
 type PdfItem = Record<string, unknown>
 function inline(nodes: JSONContent[] = [], adjust = false): PdfItem[] {
@@ -68,22 +69,13 @@ export function makePdf(
     },
     content: (content.content || []).map((n) => block(n, page.paperContrast)),
   }
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('PDF generation timeout')), 30000)
-    try {
-      if (!fontsReady) {
-        pdfMake.addVirtualFileSystem(fonts)
-        fontsReady = true
-      }
-      pdfMake.createPdf(definition).getBlob((blob: Blob) => {
-        clearTimeout(timer)
-        resolve({ blob, pages })
-      })
-    } catch (e) {
-      clearTimeout(timer)
-      reject(e)
+  return collectPdf(() => {
+    if (!fontsReady) {
+      registerFonts(fonts, vfs => pdfMake.addVirtualFileSystem(vfs))
+      fontsReady = true
     }
-  })
+    return pdfMake.createPdf(definition).getStream()
+  }).then(blob => ({ blob, pages }))
 }
 
 export async function pdfBlob(content: JSONContent, title: string, page?: PageSettings) {

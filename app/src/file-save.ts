@@ -62,4 +62,28 @@ export async function saveFile(
   return 'ready'
 }
 
-export { canceled }
+// Після кліку WebKit може ще читати Blob під час закриття діалогу.
+// Невикористані адреси звільняємо відразу, активовані — з короткою затримкою.
+export function fileLink(...links: HTMLAnchorElement[]) {
+  let url: string | undefined
+  let used = false
+  for (const link of links) link.addEventListener('click', () => { used = true })
+  function clear() {
+    const old = url
+    for (const link of links) {
+      link.removeAttribute('href')
+      link.removeAttribute('download')
+      link.hidden = true
+    }
+    if (old && used) window.setTimeout(() => URL.revokeObjectURL(old), 60000)
+    else if (old) URL.revokeObjectURL(old)
+    url = undefined
+    used = false
+  }
+  function create(blob: Blob) {
+    clear()
+    url = URL.createObjectURL(blob)
+    return url
+  }
+  return { clear, create }
+}

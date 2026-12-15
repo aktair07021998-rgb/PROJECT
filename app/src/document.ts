@@ -14,6 +14,25 @@ export function plainDocument(text: string): JSONContent {
   }
 }
 
+// У TXT маркери і номери є частиною тексту. Відступи позначають вкладені пункти.
+export function exportText(doc: JSONContent): string {
+  function block(node: JSONContent): string {
+    const children = node.content ?? []
+    if (node.type === 'text') return node.text ?? ''
+    if (node.type === 'hardBreak') return '\n'
+    if (node.type === 'paragraph') return children.map(block).join('')
+    if (node.type === 'bulletList' || node.type === 'orderedList') {
+      const start = Number(node.attrs?.start ?? 1)
+      return children.map((item, index) => {
+        const prefix = node.type === 'bulletList' ? '• ' : (start + index) + '. '
+        return prefix + block(item).replaceAll('\n', '\n' + ' '.repeat(prefix.length))
+      }).join('\n')
+    }
+    return children.map(block).join('\n')
+  }
+  return block(doc)
+}
+
 export function safeName(title: string, extension: string, fallback = 'Dokument') {
   const name =
     title

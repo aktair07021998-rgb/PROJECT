@@ -350,7 +350,6 @@ export async function start() {
       }
     }
     bindSave(
-      () => active,
       () => name.value,
       (message) => {
         status.textContent = message

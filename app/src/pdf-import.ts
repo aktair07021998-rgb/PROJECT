@@ -18,6 +18,7 @@ export function pdfImportMarkup() {
 }
 
 let busy = false
+let localWorkerLoaded = false
 export async function openPdf(file: File, onImport: (content: JSONContent) => void) {
   if (busy) return
   busy = true
@@ -81,9 +82,19 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
     download.download = file.name
     download.hidden = native.hidden = false
     phase = 'PDF-WORKER'
-    // Worker вбудовано у збірку; URL створюється з локальних байтів.
-    workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }))
-    GlobalWorkerOptions.workerSrc = workerUrl
+    // У file:// PDF.js створює ще одну Blob-обгортку з вкладеним import().
+    // WebKit блокує її для непрозорого походження. Для автономного файла
+    // завантажуємо вбудований обробник прямо в сторінку (режим PDF.js без Worker).
+    if (!localWorkerLoaded) {
+      workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }))
+      if (location.protocol === 'file:') {
+        await import(/* @vite-ignore */ workerUrl)
+        localWorkerLoaded = true
+        if (closed || !dialog.open) return
+      } else {
+        GlobalWorkerOptions.workerSrc = workerUrl
+      }
+    }
     task = getDocument({ data: bytes, isEvalSupported: false, enableXfa: false, useWorkerFetch: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false, maxImageSize: 16000000, stopAtErrors: false })
     phase = 'PDF-LOAD'
     const pdf = await task.promise

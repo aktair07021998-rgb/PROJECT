@@ -53,7 +53,7 @@ def switch(page,root,broken=False):
     }''')
 
 
-def exercise(browser,old,url):
+def exercise(browser,old,url,old_version):
     context=browser.new_context(viewport={'width':390,'height':844})
     errors=[]
     context.on('page',lambda p:p.on('pageerror',lambda e:errors.append(str(e))))
@@ -70,8 +70,10 @@ def exercise(browser,old,url):
         expect(p.locator('#name')).to_have_value('Test aktualizacji')
         expect(p.locator('#quickPageSize')).to_have_value('A5')
         expect(p.locator('html')).to_have_attribute('lang','uk')
-    page=open_editor('0.1.32')
+    page=open_editor(old_version)
     page.locator('#name').fill('Test aktualizacji')
+    if not page.locator('#bold').is_visible():
+        page.click('#toolToggle')
     page.locator('.tiptap').fill('Zachowaj Їжак łąka')
     page.locator('.tiptap').press('Control+a')
     page.click('#bold')
@@ -80,14 +82,14 @@ def exercise(browser,old,url):
     expect(page.locator('#draftSummary')).to_have_attribute('data-state','saved')
     assert switch(page,NEXT,True)=='redundant'
     oldkeys=page.evaluate('caches.keys()')
-    assert len(oldkeys)==1 and '0.1.32' in oldkeys[0]
+    assert len(oldkeys)==1 and old_version in oldkeys[0]
     context.set_offline(True)
     page.reload()
     check(page)
     context.set_offline(False)
-    print('PASS Incomplete package rejected and 0.1.32 still works offline')
+    print(f'PASS Incomplete package rejected and {old_version} still works offline')
     assert switch(page,NEXT)=='installed'
-    expect(page.locator('.version')).to_contain_text('0.1.32')
+    expect(page.locator('.version')).to_contain_text(old_version)
     check(page)
     page.evaluate('caches.open("unrelated-test-cache")')
     page.close()
@@ -134,7 +136,7 @@ def exercise(browser,old,url):
     assert switch(page,old)=='installed'
     page.close()
     context.set_offline(True)
-    page=open_editor('0.1.32')
+    page=open_editor(old_version)
     expect(page.locator('.tiptap')).to_have_text('Нова версія без мережі')
     expect(page.locator('#quickPageSize')).to_have_value('A5')
     print('PASS Rollback preserves new content in old editor')
@@ -144,8 +146,10 @@ def exercise(browser,old,url):
 
 if __name__=='__main__':
     args=argparse.ArgumentParser()
-    args.add_argument('old',type=Path,help='Шлях до mobile-print з резервної гілки 0.1.32')
-    old=args.parse_args().old.resolve()
+    args.add_argument('old',type=Path,help='Шлях до попереднього комплекту mobile-print')
+    args.add_argument('--old-version',default='0.1.32',help='Очікувана версія попередньої збірки')
+    options=args.parse_args()
+    old=options.old.resolve()
     assert (old/'index.html').is_file()
     Static.root=old
     Static.broken=False
@@ -153,7 +157,7 @@ if __name__=='__main__':
         threading.Thread(target=server.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
         try:
-            exercise(browser,old,'http://127.0.0.1:'+str(server.server_port)+'/')
+            exercise(browser,old,'http://127.0.0.1:'+str(server.server_port)+'/',options.old_version)
         finally:
             browser.close()
             server.shutdown()

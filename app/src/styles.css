@@ -709,10 +709,11 @@ main {
 #saveNotice {
   margin: 0 0 8px;
 }
-#saveDownload:not([hidden]) {
+#saveDownload:not([hidden]),
+#saveOpenPdf:not([hidden]) {
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 14px;
   border: 1px solid #5a826c;
   border-radius: 7px;
@@ -720,6 +721,11 @@ main {
   color: #fff;
   text-decoration: none;
 }
+#saveOpenPdf:not([hidden]) {
+  background: #2b3038;
+  border-color: #687281;
+}
+#saveOpenPdf[hidden],
 #saveFallback[hidden],
 #saveDownload[hidden] {
   display: none;
