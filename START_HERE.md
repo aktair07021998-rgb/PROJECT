@@ -14,3 +14,30 @@
 «Продовжуємо PROJECT. Ознайомся з START_HERE.md, AGENTS.md та документацією в переданому архіві/репозиторії. Перевір фактичний стан і доступи. Не починай незатверджені зміни. Повідом про готовність, проблеми й запропонуй наступний етап».
 
 Архів не надає адміністративних прав. Їх окремо надає уповноважений власник через сервер та зовнішні сервіси.
+
+## Відтворення 0.1.33
+
+Використати гілку `dev/document-qa-0.1.33`. Починати з кореня репозиторію. Потрібні Node.js від 22.12, npm, Git та локальний Chromium для тестів. Перевірено на Node.js 24.24.0, Linux. Залежності зафіксовано у `app/package-lock.json`.
+
+```sh
+cd app
+npm ci
+npm run bundle
+npx playwright install chromium
+npm run test:smoke
+```
+
+`npm run dev` запускає Vite для розробки. `bundle` перевіряє типи, збирає застосунок, створює автономний `app/dist/Editor-Prototype-0.1.33.html` і оновлює `mobile-print/index.html` та `mobile-print/sw.js` у корені проєкту. `npm run verify` поєднує збірку і браузерні тести. За наявності свого Chromium можна вказати абсолютний шлях у `CHROMIUM_PATH` замість завантаження браузера. Для порівняння швидкості передати шлях до попереднього `index.html` через `PROJECT_BASELINE_HTML`.
+
+Додаткові перевірки з каталогу `app/`, у виділеному середовищі Python 3.12. Потрібна доступна в Git резервна ревізія. Скрипт друку автоматично використовує `soffice`, якщо його встановлено. За відсутності LibreOffice буде явний пропуск цієї частини.
+
+```sh
+python3 -m pip install playwright==1.62.0 PyMuPDF==1.26.6
+python3 -m playwright install chromium
+git worktree add --detach ../../project-0132 9cdc3ab0c47545ac008ec838594349a8d35845eb
+python3 tests/print_matrix.py
+python3 tests/pwa_upgrade.py ../../project-0132/mobile-print
+git worktree remove ../../project-0132
+```
+
+Використати вільну директорію для резервної ревізії. Переглянути [межі перевірки](docs/QUALITY.md) та [процедуру публікації](docs/DEPLOYMENT.md). Артефакти в `mobile-print/` збираються зі скриптів, маніфесту й зображень. Зміни програми вносити до `app/src/`. При оновленні версії синхронізувати `package.json` та lockfile.
