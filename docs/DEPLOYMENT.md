@@ -51,3 +51,16 @@
 | `app/dist/Editor-Prototype-0.1.36.html` | `43eb844a727af55b8230d13a6d94a9887aa0f7fb20376d8e3a003c3ba13feebc` |
 | `mobile-print/index.html` | `7544ec7d0ad1896d9e13a273d4300687a96948c9ef0852a1169e2580edea6d7d` |
 | `mobile-print/sw.js` | `e842317f1f19df54cc623e7f84a793d80e21ee0ac6058dc1a0fa2969a11c6a86` |
+
+<a id="reading-37"></a>
+## Кандидат 0.1.37
+
+На початку перевірки живий канал — [monastery-editor-pdf-test](https://monastery-editor-pdf-test.onrender.com/), `test/pdf-import-0.1.34`, 0.1.36 на `1c313cd`. Оновлення цього каналу можливе за окремим погодженням після CI для `dev/reading-stability-0.1.37`. Звірити SHA перед переміщенням, зберегти резерв, оновити без примусу лише тестову гілку й розгорнути на тому самому сайті. Перевірити SHA розгортання, HTML, маніфест, сценарій встановлення, worker і обидві іконки. Збірка виконується з каталогу `app` через `npm ci --no-audit --no-fund` та `npm run bundle`. Згенеровані HTML і worker брати з цієї збірки.
+
+| Збірка 0.1.37 із Node 24 | SHA-256 |
+|---|---|
+| `app/dist/Editor-Prototype-0.1.37.html` | `c47289f1c14f91f410e9a7804adb03cd80854d2a0f509e6b52b0b87db809f305` |
+| `mobile-print/index.html` | `ae4f22b7cb65eb48144a6c07e5768e209f197bafe611a234155419a9030b84ff` |
+| `mobile-print/sw.js` | `2888ba4c545255143b193a6f5da84c9b7760892bb48e33e4323891deb7de251c` |
+
+Оновлення встановленої програми відбудеться після завершення роботи всіх відкритих вікон цього сайту. Не видаляти дані браузера. Для відкату коду орієнтиром слугує попереднє розгортання `dep-dcgkvccipgvc73fvgqfg`. [Протокол перевірки](PACKAGE_0.1.37.md).
