@@ -8,10 +8,10 @@
 |---|---|
 | Основна версія | `main` · 0.1.33 · `c39c1da` |
 | [Чинний тестовий сайт](https://monastery-editor-pdf-test.onrender.com/) | Версія 0.1.36 у `test/pdf-import-0.1.34`, `1c313cd`, Render `dep-dcgkvccipgvc73fvgqfg` |
-| Розробка | `dev/reading-stability-0.1.37` · [код 2851995](https://github.com/aktair07021998-rgb/PROJECT/commit/28519953afce456f32f49640f66d6d904db34028) |
+| Розробка | `dev/reading-stability-0.1.37` · [код 2851995](https://github.com/aktair07021998-rgb/PROJECT/commit/28519953afce456f32f49640f66d6d904db34028) · [виправлення 44cf9fd](https://github.com/aktair07021998-rgb/PROJECT/commit/44cf9fde1e2756546e5e1d691f460aec3a00cfde) |
 | Резерв коду | `backup/pre-reading-0.1.37-1c313cd` · `1c313cd` |
 
-[Протокол B-26](../docs/PACKAGE_0.1.37.md) містить сценарії та обмеження. Локально пройшли 122/122 Chromium, 50/50 WebKit, перевірки друку, перехід між версіями й відкат. Далі звірити CI гілки. [Порядок оновлення тестового сайту](../docs/DEPLOYMENT.md#reading-37) потребує окремого погодження. Відкриті iPhone, Word на Windows і паперовий примірник.
+[Протокол B-26](../docs/PACKAGE_0.1.37.md) містить сценарії та обмеження. Для першого етапу пройшли 122/122 Chromium, 50/50 WebKit, друк та відкат. Для 44cf9fd додано перевірку швидкого перемикання PDF, вона пройшла в обох браузерах. Повторний локальний прогін на 44cf9fd успішний — 123/123 Chromium і 51/51 WebKit, перевірки друку, оновлення й відкату. Зразки A4 PL/UA 0.1.33 відкрито в обох рушіях. [Поточний CI гілки](https://github.com/aktair07021998-rgb/PROJECT/actions/workflows/editor-candidate.yml?query=branch%3Adev%2Freading-stability-0.1.37). [Порядок оновлення тестового сайту](../docs/DEPLOYMENT.md#reading-37) потребує окремого погодження. Відкриті iPhone, Word на Windows і паперовий примірник.
 
 ## Історична перевірка експорту 0.1.36 до її публікації
 

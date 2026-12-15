@@ -59,8 +59,8 @@
 
 | Збірка 0.1.37 із Node 24 | SHA-256 |
 |---|---|
-| `app/dist/Editor-Prototype-0.1.37.html` | `c47289f1c14f91f410e9a7804adb03cd80854d2a0f509e6b52b0b87db809f305` |
-| `mobile-print/index.html` | `ae4f22b7cb65eb48144a6c07e5768e209f197bafe611a234155419a9030b84ff` |
-| `mobile-print/sw.js` | `2888ba4c545255143b193a6f5da84c9b7760892bb48e33e4323891deb7de251c` |
+| `app/dist/Editor-Prototype-0.1.37.html` | `a65300cd30857d959fdefa577b11dce1e4aa7a2b5f26827f40d4a707808af65e` |
+| `mobile-print/index.html` | `355bafca58ecdf7abf76a9a31e9aff8919f7795408ce468b7a0b6319316796d2` |
+| `mobile-print/sw.js` | `55c4b8fe4cd58a1686c2cdd2456172f2c594b3d42bc1a31822736fdff9a60a0b` |
 
 Оновлення встановленої програми відбудеться після завершення роботи всіх відкритих вікон цього сайту. Не видаляти дані браузера. Для відкату коду орієнтиром слугує попереднє розгортання `dep-dcgkvccipgvc73fvgqfg`. [Протокол перевірки](PACKAGE_0.1.37.md).
