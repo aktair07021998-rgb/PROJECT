@@ -3,6 +3,7 @@ import { createEditor } from './editor'
 import { plainDocument, samePage, type PageSettings } from './document'
 import { bindSave, bindPageTools } from './save'
 import { importWord } from './word-import'
+import { openPdf, isPdf } from './pdf-import'
 import { type Snapshot } from './revision'
 import { DraftStore } from './storage'
 import { DocumentSession } from './lifecycle'
@@ -264,6 +265,18 @@ export async function start() {
       const selected = file.files?.[0]
       file.value = ''
       if (!selected) return
+      if (isPdf(selected)) {
+        const before = session.generation
+        await openPdf(selected, (text) => {
+          if (session.generation !== before) {
+            status.textContent = pl.changedDuringSwitch
+            return
+          }
+          requestReplace(() => void replace(plainDocument(text),
+            selected.name.replace(/\.pdf$/i, '').slice(0, 100) || pl.untitled))
+        })
+        return
+      }
       const word = /\.docx$/i.test(selected.name)
       if (!word && !/\.txt$/i.test(selected.name)) {
         health.record('document')

@@ -2470,3 +2470,11 @@ main {
 #historyContent { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; line-height: 1.55; }
 @media (min-width: 601px) { .file-tools #findOpen { margin-inline-start: 10px; } }
 @media (max-width: 600px) { #historyOpen { min-height: 36px; padding: 3px 5px; font-size: 11px; } .file-tools > button { gap: 4px; } .header-icon { width: 14px; height: 14px; flex-basis: 14px; } }
+
+#pdfImportDialog { width: min(820px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
+#pdfImportDialog h2 { overflow-wrap: anywhere; }
+.pdf-import-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
+#pdfImportCanvas { display: block; width: auto; height: auto; max-width: 100%; margin: 8px auto; background: white; }
+#pdfImportStatus { overflow-wrap: anywhere; }
+#pdfImportDialog .save-actions { flex-wrap: wrap; }
+#pdfImportDialog a { color: #b7d7ff; }

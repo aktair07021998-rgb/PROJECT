@@ -9,7 +9,7 @@
   "name": "Nazwa dokumentu",
   "new": "Nowy",
   "open": "Otwórz",
-  "openHint": "Otwórz plik Word lub TXT",
+  "openHint": "Otwórz plik Word, TXT lub PDF",
   "save": "Zapisz",
   "font": "Czcionka",
   "size": "Rozmiar",
@@ -269,5 +269,17 @@
   "otherTab": "Inna karta",
   "pdfPages": "Liczba stron PDF",
   "historyTitle": "Historia aktualizacji",
-  "historyOriginal": "Pełny dziennik techniczny (oryginał ukraiński)"
+  "historyOriginal": "Pełny dziennik techniczny (oryginał ukraiński)",
+  "pdfImportTitle": "Podgląd PDF",
+  "pdfImportPrevious": "Poprzednia",
+  "pdfImportNext": "Następna",
+  "pdfImportText": "Importuj tekst",
+  "pdfImportDownload": "Pobierz oryginał",
+  "pdfImportPrintHint": "Aby wydrukować oryginał, otwórz pobrany PDF w systemowym czytniku.",
+  "pdfImportLoading": "Otwieranie PDF…",
+  "pdfImportExtracting": "Odczytywanie tekstu…",
+  "pdfImportLimit": "Limit próbny: 20 MB, 100 stron, 250 000 znaków.",
+  "pdfImportEmpty": "Brak tekstu do importu. Możliwy skan; OCR nie jest jeszcze dostępny.",
+  "pdfImportError": "Nie udało się odczytać PDF. Plik może być uszkodzony lub chroniony hasłem.",
+  "pdfImportConfirm": "Powstanie edytowalna kopia tekstu. Układ, obrazy, kolumny i formatowanie mogą zostać utracone. Kontynuować?"
 }
