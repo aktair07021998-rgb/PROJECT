@@ -9,7 +9,7 @@
   "name": "Nazwa dokumentu",
   "new": "Nowy",
   "open": "Otwórz",
-  "openHint": "Otwórz plik Word, TXT lub PDF",
+  "openHint": "Otwórz Word, TXT, PDF lub Markdown",
   "save": "Zapisz",
   "font": "Czcionka",
   "size": "Rozmiar",
@@ -284,5 +284,7 @@
   "pdfImportConfirm": "Powstanie edytowalna kopia tekstu. Układ, obrazy, kolumny i formatowanie mogą zostać utracone. Kontynuować?",
   "pdfImportNative": "Otwórz oryginał",
   "pdfImportPassword": "Ten PDF jest chroniony hasłem.",
-  "pdfImportEngineError": "Czytnik PDF nie mógł wykonać tej operacji. Możesz otworzyć oryginał w czytniku systemowym."
+  "pdfImportEngineError": "Czytnik PDF nie mógł wykonać tej operacji. Możesz otworzyć oryginał w czytniku systemowym.",
+  "markdownDescription": "Tekst Markdown z podstawowymi stylami i listami.",
+  "markdownLimited": "Niektóre elementy Markdown (np. HTML, tabele, odnośniki) pozostaną tekstem. Otworzyć kopię?"
 }

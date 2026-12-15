@@ -1,4 +1,4 @@
-export type Format = 'docx' | 'txt' | 'pdf'
+export type Format = 'docx' | 'txt' | 'pdf' | 'md'
 type FileHandle = {
   createWritable(): Promise<{
     write(blob: Blob): Promise<void>
@@ -14,6 +14,7 @@ type Picker = (options: {
 const mime = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   txt: 'text/plain',
+  md: 'text/markdown',
   pdf: 'application/pdf',
 }
 const canceled = (e: unknown) => e instanceof DOMException && e.name === 'AbortError'

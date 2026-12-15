@@ -3,6 +3,7 @@ import { hasFaintText, printInkRules } from './ink'
 import type { Editor } from '@tiptap/core'
 import { safeName, defaultPage, parsePage, pageEdges, pageDimensions, type PageSettings } from './document'
 import { wordBlob } from './word'
+import { exportMarkdown } from './markdown'
 import { pdfBlob, makePdf } from './pdf'
 import type { Snapshot } from './revision'
 import { pl } from './locale'
@@ -17,6 +18,7 @@ export function saveMarkup() {
     <fieldset><legend>${pl.saveFormat}</legend>
       <label class="format-choice"><input type="radio" name="saveFormat" value="docx" checked><span><strong>Word (.docx)</strong><small>${pl.wordDescription}</small></span></label>
       <label class="format-choice"><input type="radio" name="saveFormat" value="pdf"><span><strong>PDF (.pdf)</strong><small>${pl.pdfDescription}</small></span></label>
+      <label class="format-choice"><input type="radio" name="saveFormat" value="md"><span><strong>Markdown (.md)</strong><small>${pl.markdownDescription}</small></span></label>
       <label class="format-choice"><input type="radio" name="saveFormat" value="txt"><span><strong>${pl.txtLabel}</strong><small>${pl.txtDescription}</small></span></label>
     </fieldset>
     <div id="saveInk" class="ink-choice" hidden><label><input id="saveContrast" type="checkbox"> ${pl.paperContrast}</label><p>${pl.contrastNote}</p></div>
@@ -125,6 +127,7 @@ export function bindSave(
                   ...(saved.page ?? defaultPage()),
                   paperContrast: contrast.checked,
                 })
+              : format === 'md' ? Promise.resolve(new Blob([exportMarkdown(content)], { type: 'text/markdown;charset=utf-8' }))
               : Promise.resolve(new Blob([text], { type: 'text/plain;charset=utf-8' })),
         offer,
       )

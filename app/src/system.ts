@@ -3,6 +3,7 @@ import { createEditor } from './editor'
 import { plainDocument, samePage, type PageSettings } from './document'
 import { bindSave, bindPageTools } from './save'
 import { importWord } from './word-import'
+import { importMarkdown } from './markdown'
 import { openPdf, isPdf } from './pdf-import'
 import { type Snapshot } from './revision'
 import { DraftStore } from './storage'
@@ -278,7 +279,8 @@ export async function start() {
         return
       }
       const word = /\.docx$/i.test(selected.name)
-      if (!word && !/\.txt$/i.test(selected.name)) {
+      const markdown = /\.(md|markdown)$/i.test(selected.name) || selected.type === 'text/markdown'
+      if (!word && !markdown && !/\.txt$/i.test(selected.name)) {
         health.record('document')
         status.textContent = pl.openError
         return
@@ -291,15 +293,16 @@ export async function start() {
       try {
         const result = word
           ? await importWord(selected)
+          : markdown ? { ...importMarkdown(await selected.text()), page: undefined }
           : { content: plainDocument(await selected.text()), limited: false, page: undefined }
         if (session.generation !== before) return
         session.validate(active, result.content)
-        if (result.limited && !window.confirm(pl.importLimited)) return
+        if (result.limited && !window.confirm(markdown ? pl.markdownLimited : pl.importLimited)) return
         requestReplace(
           () =>
             void replace(
               result.content,
-              selected.name.replace(/\.(txt|docx)$/i, '').slice(0, 100),
+              selected.name.replace(/\.(txt|docx|md|markdown)$/i, '').slice(0, 100),
               undefined,
               result.page,
             ),

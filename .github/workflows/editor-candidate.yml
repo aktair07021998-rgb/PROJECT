@@ -33,7 +33,7 @@ jobs:
       - run: npm run bundle
       - run: npx playwright install --with-deps chromium webkit
       - name: PDF WebKit smoke
-        run: PDF_WEBKIT=1 npx playwright test pdf-import.spec.ts
+        run: PDF_WEBKIT=1 npx playwright test pdf-import.spec.ts markdown.spec.ts
       - run: npm run test:smoke
       - uses: actions/upload-artifact@v4
         if: always()

@@ -23,7 +23,8 @@
     "docx": "^9.5.1",
     "fflate": "0.8.4",
     "pdfmake": "0.2.20",
-    "pdfjs-dist": "4.10.38"
+    "pdfjs-dist": "4.10.38",
+    "marked": "15.0.12"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

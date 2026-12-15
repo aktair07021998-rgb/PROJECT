@@ -19,7 +19,7 @@ export function safeName(title: string, extension: string, fallback = 'Dokument'
     title
       .trim()
       .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
-      .replace(/\.(txt|docx|pdf)$/i, '')
+      .replace(/\.(txt|docx|pdf|md|markdown)$/i, '')
       .slice(0, 100)
       .replace(/[. ]+$/, '') || fallback
   return name + '.' + extension
