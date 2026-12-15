@@ -33,7 +33,10 @@ test('PDF: перегляд та явний імпорт тексту', async ({
   page.once('dialog', d => d.accept())
   await page.locator('#pdfImportText').click()
   await expect(page.getByRole('textbox', { name: 'Treść dokumentu' })).toContainText('PDF import test')
-  await expect(page.locator('.tiptap span').filter({hasText:'PDF import test'})).toHaveCSS('font-size','18.6667px')
+  const imported = page.locator('.tiptap span').filter({hasText:'PDF import test'})
+  await expect(imported).toHaveCount(1)
+  // 14 pt = 14 × 96 / 72 px; CSSOM серіалізує дробові значення по-різному.
+  await expect.poll(() => imported.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(14 * 96 / 72, 2)
 })
 
 test('PDF: пошкоджений файл не замінює активний документ', async ({ page }) => {
