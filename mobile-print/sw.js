@@ -1,7 +1,7 @@
 // Cache one complete release; never mix a live HTML shell with cached scripts.
 const SCOPE=self.registration.scope;
 const PREFIX='monastery-editor-mobile-print-'+encodeURIComponent(SCOPE)+'-';
-const CACHE=PREFIX+'0.1.31-v1';
+const CACHE=PREFIX+'0.1.32-v1';
 const ASSETS=['./','./index.html','./manifest-0130.webmanifest','./pwa-0130.js','./icon-192-0130.png','./icon-512-0130.png','./manifest.webmanifest','./pwa.js','./icon-192.png','./icon-512.png'];
 const urls=new Set(ASSETS.map(path=>new URL(path,SCOPE).href));
 const shell=new URL('index.html',SCOPE).href;
