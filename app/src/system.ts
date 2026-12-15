@@ -261,7 +261,10 @@ export async function start() {
       state()
       renderFormatting(active)
       renderCount(active)
-      active.commands.focus()
+      // Tiptap commands.focus() вдруге активує редактор у наступному кадрі.
+      // Якщо користувач уже перейшов до назви, його ввід потрапить у документ.
+      active.view.focus()
+      active.commands.scrollIntoView()
       switching = false
       void flush()
     }

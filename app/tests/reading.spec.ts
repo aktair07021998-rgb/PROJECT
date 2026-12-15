@@ -267,3 +267,29 @@ test('Друге відкриття PDF одразу після закриття
   await page.click('#pdfImportClose')
   await expect(page.locator('.tiptap')).toHaveText('Документ № 2')
 })
+
+test('Після імпорту курсор не повертається з назви до тексту на наступному кадрі', async ({page}) => {
+  await page.goto('/')
+  const editor = page.locator('.tiptap')
+  await expect(editor).toBeVisible()
+  // Вибираємо поле одразу після монтування нового документа, до наступного кадру.
+  await page.evaluate(() => {
+    const host = document.querySelector('#editor')!
+    const name = document.querySelector<HTMLInputElement>('#name')!
+    const inserted = new MutationObserver(() => {
+      inserted.disconnect()
+      name.focus()
+      name.select()
+      requestAnimationFrame(() => requestAnimationFrame(() => { name.dataset.checked = 'true' }))
+    })
+    inserted.observe(host,{childList:true})
+  })
+  const phrase = 'Zażółć gęślą jaźń та Їжак ґанок єдність І'
+  await page.setInputFiles('#file',{name:'Proba.md', mimeType:'text/markdown',buffer:Buffer.from(phrase)})
+  await expect(page.locator('#name')).toHaveAttribute('data-checked','true')
+  await page.keyboard.insertText('Dokument roboczy')
+  await expect(editor).toHaveText(phrase)
+  await expect(page.locator('#name')).toHaveValue('Dokument roboczy')
+  await expect(page.locator('#name')).toBeFocused()
+  expect((await save(page,'txt')).toString('utf8')).toBe(phrase)
+})
