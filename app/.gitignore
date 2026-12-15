@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.local
+playwright-report/
+test-results/
+playwright/.cache/
+*.tsbuildinfo
+.env
+.env.*
+
+__pycache__/
+*.pyc

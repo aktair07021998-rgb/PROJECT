@@ -1,0 +1,32 @@
+{
+  "name": "project-editor",
+  "version": "0.1.33",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:smoke": "playwright test",
+    "bundle": "npm run build && node scripts/offline.mjs && node scripts/pwa.mjs",
+    "verify": "npm run bundle && npm run test:smoke"
+  },
+  "dependencies": {
+    "@tiptap/core": "^3.20.1",
+    "@tiptap/pm": "^3.20.1",
+    "@tiptap/starter-kit": "^3.20.1",
+    "@tiptap/extension-text-style": "^3.20.1",
+    "@tiptap/extension-text-align": "^3.20.1",
+    "docx": "^9.5.1",
+    "fflate": "0.8.4",
+    "pdfmake": "0.2.20"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.0.0",
+    "@playwright/test": "1.56.1"
+  }
+}
