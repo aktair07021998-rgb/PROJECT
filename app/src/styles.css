@@ -2461,3 +2461,12 @@ main {
     overflow: visible;
   }
 }
+
+/* Header & History: зберігаємо видимі назви й розміри цілей. */
+#historyOpen { font: inherit; font-size: 13px; padding: 5px 8px; min-height: 36px; border: 1px solid #525964; border-radius: 7px; color: #cbd5e1; }
+.file-tools > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.header-icon { width: 17px; height: 17px; flex: 0 0 17px; }
+#historyDialog { width: min(680px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
+#historyContent { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; line-height: 1.55; }
+@media (min-width: 601px) { .file-tools #findOpen { margin-inline-start: 10px; } }
+@media (max-width: 600px) { #historyOpen { min-height: 36px; padding: 3px 5px; font-size: 11px; } .file-tools > button { gap: 4px; } .header-icon { width: 14px; height: 14px; flex-basis: 14px; } }

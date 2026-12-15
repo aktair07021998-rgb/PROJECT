@@ -267,5 +267,7 @@
   },
   "recoveredConflict": "Zachowano też tekst z innej karty. Znajdziesz go w sekcji „Kopie robocze”.",
   "otherTab": "Inna karta",
-  "pdfPages": "Liczba stron PDF"
+  "pdfPages": "Liczba stron PDF",
+  "historyTitle": "Historia aktualizacji",
+  "historyOriginal": "Pełny dziennik techniczny (oryginał ukraiński)"
 }
