@@ -75,6 +75,9 @@ export function bindSave(
       notice.textContent = pl.pdfReady
     } else notice.textContent = pl.pickerUnavailable
     download.focus()
+    // У невисокому вікні показуємо обидві дії PDF та закриття разом.
+    if (dialog.scrollHeight - fallback.offsetTop <= dialog.clientHeight)
+      dialog.scrollTop = dialog.scrollHeight
   }
   download.onclick = () => {
     notice.textContent = pl.downloadCheck

@@ -699,6 +699,9 @@ main {
 }
 
 #saveFallback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 12px;
   padding: 12px;
   border: 1px solid #525964;
@@ -707,14 +710,18 @@ main {
   line-height: 1.45;
 }
 #saveNotice {
-  margin: 0 0 8px;
+  flex-basis: 100%;
+  margin: 0;
 }
 #saveDownload:not([hidden]),
 #saveOpenPdf:not([hidden]) {
   display: inline-flex;
+  flex: 1 1 112px;
+  justify-content: center;
   align-items: center;
+  text-align: center;
   min-height: 44px;
-  padding: 8px 14px;
+  padding: 8px;
   border: 1px solid #5a826c;
   border-radius: 7px;
   background: #355d4b;
@@ -729,6 +736,13 @@ main {
 #saveFallback[hidden],
 #saveDownload[hidden] {
   display: none;
+}
+@media (max-width: 480px) {
+  #saveDialog { padding: 14px; }
+  #saveDialog h2, #saveDialog .save-field { margin-bottom: 10px; }
+  #saveDialog .format-choice { min-height: 44px; padding: 8px; }
+  #saveDialog .save-actions { flex-wrap: wrap; margin-top: 10px; }
+  #saveDialog .save-actions button { min-height: 44px; }
 }
 
 #replaceDialog {

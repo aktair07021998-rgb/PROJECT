@@ -219,6 +219,10 @@ test.describe('Сенсорний екран', () => {
     await expect(link).toBeVisible()
     await expect(page.locator('#saveOpenPdf')).toHaveText('Відкрити PDF')
     await expect(page.locator('#saveNotice')).toContainText('Зберегти у Файли')
+    for (const selector of ['#saveDownload', '#saveOpenPdf', '#saveCancel']) {
+      await expect(page.locator(selector)).toBeInViewport({ ratio: 0.99 })
+    }
+    expect(await page.locator('#saveDialog').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
     const url = await link.getAttribute('href')
     const [download] = await Promise.all([page.waitForEvent('download'), link.tap()])
     await page.locator('#saveCancel').tap()
