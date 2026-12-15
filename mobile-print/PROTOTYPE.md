@@ -1,3 +1,3 @@
-# Prototype 0.1.31 — Stability Update
+# Prototype 0.1.32 — Interface Refinement
 
-Full editor retained from 0.1.30. Document-switch safeguard, locale dictionary guard, desktop and print CSS, release-scoped offline caching. Existing storage schema and installation assets retained. Browser/device/printer tests pending. No production deployment.
+Повний редактор 0.1.31 збережено. Компактна адаптивна нижня панель: локальна копія та сторінки, розкривні деталі, видимі помилки, PL/UA, приховано під час друку. Схема збереження, механізми друку та інсталяційні ресурси незмінні; версію кешу оновлено. Перевірка класифікації статусів: 24 синтетичні сценарії пройдено; браузерні, пристроєві та принтерні перевірки очікують. Лише тестовий випуск.
