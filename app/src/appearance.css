@@ -214,6 +214,26 @@
   }
   #formatTools .tool-group #fontPicker { width: clamp(110px,10vw,170px); min-width: 110px; }
 }
+@media screen and (min-width: 601px) and (max-width: 960px) {
+  header .file-tools { flex-wrap: nowrap; gap: 4px; }
+  header .row.file-tools:not(.toolbar) #name { flex: 1 1 90px; width: 0; }
+  header .file-tools > button:not(#toolToggle) {
+    flex-direction: column;
+    flex: 0 0 clamp(63px, 9.5vw, 88px);
+    min-height: 48px;
+    font-size: 12px;
+    padding: 5px 1px;
+    gap: 3px;
+  }
+  header .file-tools #findOpen { margin-left: 0; }
+  .file-tools :is(#pageOpen,#recoveryOpen) .long-label { display: none; }
+  .file-tools :is(#pageOpen,#recoveryOpen) .short-label { display: inline; }
+}
+@media screen and (min-width: 601px) and (max-width: 1179px) {
+  header .toolbar { justify-content: space-between; }
+  #formatTools .paragraph-tools { border-left: none; padding-left: 0; }
+  #formatTools .history-tools { margin-left: 0; }
+}
 @media screen and (max-width: 600px) {
   header { padding: 5px 10px 7px; }
   .top strong { gap: 7px; font-size: 17px; }

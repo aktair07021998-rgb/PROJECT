@@ -240,3 +240,30 @@ test('Після перезавантаження перекладається �
   await page.selectOption('#uiLanguage','pl')
   await expect(page.locator('#name')).toHaveValue('Новий документ')
 })
+
+test('Друге відкриття PDF одразу після закриття не губиться через відкладену подію close', async ({page}) => {
+  await page.goto('/')
+  await page.locator('.tiptap').fill('Документ № 2')
+  const pdf = await save(page,'pdf')
+  await page.setInputFiles('#file',{name:'first.pdf',mimeType:'application/pdf',buffer:pdf})
+  await expect(page.locator('#pdfImportCanvas')).toBeVisible()
+  await page.click('#pdfPlus')
+  await expect(page.locator('#pdfImportText')).toBeEnabled()
+  await page.evaluate(async () => {
+    const link = document.querySelector<HTMLAnchorElement>('#pdfImportDownload')!
+    const data = await (await fetch(link.href)).blob()
+    const files = new DataTransfer()
+    files.items.add(new File([data],'second.pdf',{type:'application/pdf'}))
+    const input = document.querySelector<HTMLInputElement>('#file')!
+    document.querySelector<HTMLButtonElement>('#pdfImportClose')!.click()
+    input.files = files.files
+    input.dispatchEvent(new Event('change', {bubbles:true}))
+  })
+  await expect(page.locator('#pdfImportFilename')).toHaveText('second.pdf')
+  await expect(page.locator('#pdfImportDialog')).toBeVisible()
+  await expect(page.locator('#pdfImportCanvas')).toBeVisible()
+  await expect(page.locator('#pdfFit')).toHaveText('100%')
+  await expect(page.locator('#pdfImportDownload')).toHaveAttribute('download','second.pdf')
+  await page.click('#pdfImportClose')
+  await expect(page.locator('.tiptap')).toHaveText('Документ № 2')
+})

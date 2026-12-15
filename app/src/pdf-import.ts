@@ -36,12 +36,14 @@ export function pdfImportMarkup() {
   </dialog>`
 }
 
-let busy = false
+let releasePreview: (() => void) | undefined
 let localWorkerLoaded = false
 export async function openPdf(file: File, onImport: (content: JSONContent) => void) {
-  if (busy) return
-  busy = true
   const dialog = element<HTMLDialogElement>('pdfImportDialog')
+  if (dialog.open) return
+  // close надходить пізніше за dialog.close(). Звільняємо попередню сесію
+  // також перед негайним повторним відкриттям через системний вибір файла.
+  releasePreview?.()
   const canvas = element<HTMLCanvasElement>('pdfImportCanvas')
   const message = element('pdfImportStatus')
   const pageLabel = element('pdfImportPage')
@@ -81,14 +83,19 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
       native.removeAttribute('href')
       native.hidden = true
       canvas.width = canvas.height = 0
-      busy = false
+      releasePreview = undefined
+      dialog.onclose = close.onclick = null
       try { await task?.destroy() } catch {}
       if (workerUrl) URL.revokeObjectURL(workerUrl)
     })()
     return destroyPromise
   }
-  dialog.addEventListener('close', () => void dispose(), { once: true })
-  close.onclick = () => dialog.close()
+  releasePreview = () => { if (!dialog.open) void dispose() }
+  dialog.onclose = releasePreview
+  close.onclick = () => {
+    dialog.close()
+    void dispose()
+  }
   previous.disabled = next.disabled = minus.disabled = plus.disabled = fit.disabled = importButton.disabled = true
   fit.textContent = '100%'
   download.hidden = native.hidden = canvas.hidden = true
