@@ -3,12 +3,17 @@ const SCOPE = self.registration.scope
 const PREFIX = 'monastery-editor-mobile-print-' + encodeURIComponent(SCOPE) + '-'
 const CACHE = PREFIX + '__VERSION__'
 const FILES = '__FILES__'
+const ICONS = '__ICONS__'
+const icons = new Map(Object.entries(ICONS).map(([path, data]) => [new URL(path, SCOPE).href, data]))
 const assets = new Map(Object.entries(FILES).map(([path, digest]) => [new URL(path, SCOPE).href, digest]))
 const index = new URL('index.html', SCOPE).href
 
 async function verified(url, expected) {
-  const response = await fetch(url, { cache: 'reload', redirect: 'follow' })
-  if (!response.ok || new URL(response.url).origin !== self.location.origin)
+  const embedded = icons.get(url)
+  const response = embedded
+    ? new Response(Uint8Array.from(atob(embedded), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/png' } })
+    : await fetch(url, { cache: 'reload', redirect: 'follow' })
+  if (!response.ok || (!embedded && new URL(response.url).origin !== self.location.origin))
     throw Error('Asset unavailable')
   const bytes = await response.arrayBuffer()
   const digest = await crypto.subtle.digest('SHA-256', bytes)

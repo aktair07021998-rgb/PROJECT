@@ -21,9 +21,11 @@ class Static(SimpleHTTPRequestHandler):
         self.send_header('Cache-Control','no-store')
         super().end_headers()
     def do_GET(self):
-        if self.broken and self.path=='/icon-192-0130.png':
+        broken_script = self.broken and self.path=='/pwa-0130.js'
+        broken_icon = self.root==NEXT and self.path in ('/icon-192-0130.png','/icon-512-0130.png')
+        if broken_script or broken_icon:
             self.send_response(200)
-            self.send_header('Content-type','image/png')
+            self.send_header('Content-type','text/javascript' if broken_script else 'image/png')
             self.end_headers()
             self.wfile.write(b'incomplete')
             return
@@ -95,6 +97,16 @@ def exercise(browser,old,url):
     keys=page.evaluate('caches.keys()')
     assert 'unrelated-test-cache' in keys and not set(keys).intersection(oldkeys)
     print('PASS Complete release waits for close. Offline upgrade retains content, name, PL/UA, A5 and bold')
+    assert page.evaluate('''async () => {
+      for (const size of [192, 512]) {
+        const icon = new Image()
+        icon.src = './icon-' + size + '-0130.png'
+        await icon.decode()
+        if (icon.naturalWidth !== size || icon.naturalHeight !== size) return false
+      }
+      return true
+    }''')
+    print('PASS Both offline icons decode even if the CDN changes the files')
     expect(page.locator('#pwaInstall')).to_be_visible()
     page.evaluate('''()=>{
       const evt=new Event('beforeinstallprompt',{cancelable:true})
