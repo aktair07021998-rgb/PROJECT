@@ -2,7 +2,7 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mj
 import workerSource from 'pdfjs-dist/legacy/build/pdf.worker.mjs?raw'
 import { element } from './element'
 import { pl } from './locale'
-import { reconstructPdfPage, pdfDocument } from './pdf-structure'
+import { reconstructPdfPage, pdfPageBlocks } from './pdf-structure'
 import type { JSONContent } from '@tiptap/core'
 
 const maxBytes = 20 * 1024 * 1024
@@ -131,7 +131,7 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
       updateNavigation()
       message.textContent = pl.pdfImportExtracting
       try {
-        const paragraphs: string[] = []
+        const blocks: JSONContent[] = []
         let length = 0, uncertain = false, emptyPages = 0
         for (let n = 1; n <= pdf.numPages; n++) {
           const p = await pdf.getPage(n)
@@ -142,18 +142,18 @@ export async function openPdf(file: File, onImport: (content: JSONContent) => vo
           if (!rebuilt.paragraphs.some(s => s.trim())) emptyPages++
           length += rebuilt.paragraphs.reduce((sum,s) => sum + s.length + 1, 0)
           if (length > maxText) { message.textContent = pl.pdfImportLimit; return }
-          paragraphs.push(...rebuilt.paragraphs)
+          blocks.push(...pdfPageBlocks(rebuilt))
           p.cleanup()
           message.textContent = pl.pdfImportExtracting + ' ' + n + ' / ' + pdf.numPages
           await new Promise<void>(resolve => setTimeout(resolve, 0))
           if (closed || !dialog.open) return
         }
-        if (!paragraphs.some(s => s.trim())) { message.textContent = pl.pdfImportEmpty; return }
+        if (!blocks.some(b => b.content?.some(n => n.text?.trim()))) { message.textContent = pl.pdfImportEmpty; return }
         if ((uncertain || emptyPages > 0) && !window.confirm(pl.pdfImportUncertain + (emptyPages ? ' (' + pl.pdfImportBlankPages + ': ' + emptyPages + ')' : ''))) { message.textContent = pl.pdfImportUncertain; return }
         // Закриваємо модальний перегляд до існуючого підтвердження заміни.
         dialog.close()
         await dispose()
-        onImport(pdfDocument(paragraphs))
+        onImport({type:'doc',content:blocks})
       } catch (error) {
         fail(error, 'PDF-TEXT')
       } finally {

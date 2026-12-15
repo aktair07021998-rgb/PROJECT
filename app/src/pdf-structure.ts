@@ -1,11 +1,11 @@
 import type { JSONContent } from '@tiptap/core'
-import { uncertainText } from './import-quality'
+import { uncertainText, sameGlyphInventory } from './import-quality'
 
 // Консервативна реконструкція. Не видаляємо повторюваний текст або невідомі гліфи.
 export type Fragment = { str: string; transform: number[]; width: number; height: number; dir: string; hasEOL: boolean }
 type Piece = Fragment & { x: number; y: number; h: number }
 type Line = { pieces: Piece[]; x: number; y: number; h: number; right: number }
-export type Reconstructed = { paragraphs: string[]; uncertain: boolean }
+export type Reconstructed = { paragraphs: string[]; uncertain: boolean; blocks?: JSONContent[] }
 const median = (a: number[], fallback: number) => {
   const s = a.filter(n => n > 0 && Number.isFinite(n)).sort((x,y) => x-y)
   return s.length ? s[Math.floor(s.length/2)] : fallback
@@ -43,16 +43,27 @@ export function reconstructPdfPage(items: Fragment[]): Reconstructed {
   // Великий горизонтальний розрив або накладання — неоднозначна геометрія.
   // Не намагаємося сортувати багатоколонкові документи без надійної структури.
   const rendered: string[] = []
+  const styledLines: JSONContent[][] = []
   for (const line of lines) {
     line.pieces.sort((a,b) => a.x-b.x)
     let text = '', prev: Piece | undefined
+    const nodes: JSONContent[] = []
     for (const p of line.pieces) {
       const gap = prev ? p.x - prev.x - prev.width : 0
       if (prev && (gap > Math.max(typical*3, 32) || gap < -Math.min(prev.h,p.h)*.45)) return fallback()
-      text = join(text, p.str, !!prev && gap > Math.min(prev.h,p.h)*.16)
+      const withSpace = !!prev && gap > Math.min(prev.h,p.h)*.16
+      const combined = join(text, p.str, withSpace)
+      const suffix = combined.slice(text.length)
+      text = combined
+      // Розмір з матриці тексту в пунктах; не вгадуємо шрифт або жирність.
+      const size = Math.round(Math.hypot(p.transform[2],p.transform[3])*10)/10
+      const marks = Number.isFinite(size) && size >= 6 && size <= 96
+        ? [{type:'textStyle',attrs:{fontSize:size+'pt'}}] : undefined
+      if(suffix) nodes.push({type:'text',text:suffix,...(marks?{marks}:{})})
       prev = p
     }
     rendered.push(text)
+    styledLines.push(nodes)
   }
   // Якщо вертикальний порядок у потоці істотно порушений, геометрія може бути колонками.
   // Зберігаємо потік, коли спостерігається повторний перехід до верху з іншим лівим краєм.
@@ -63,16 +74,30 @@ export function reconstructPdfPage(items: Fragment[]): Reconstructed {
   const lineStep = median(steps,typical*1.25)
   const paragraphs: string[] = []
   let current = ''
+  let runs: JSONContent[] = []
+  const blocks: JSONContent[] = []
+  const flush = () => {
+    if (!current) return
+    paragraphs.push(current)
+    blocks.push({type:'paragraph', content:runs})
+    current=''; runs=[]
+  }
   for (let i=0;i<lines.length;i++) {
     const line=lines[i], prev=lines[i-1]
     const split = !!prev && (prev.y-line.y > Math.max(lineStep*1.55, typical*1.8) ||
       (line.x-prev.x > typical*.9 && line.x-prev.x < typical*4))
-    if (split && current) { paragraphs.push(current); current='' }
+    // Помітно більший рядок (наприклад заголовок) відділяємо від основного тексту.
+    const sizeChange = !!prev && Math.max(line.h,prev.h)/Math.min(line.h,prev.h) > 1.4
+    if (split || sizeChange) flush()
+    if (current) runs.push({type:'hardBreak'})
+    runs.push(...styledLines[i])
     // Зберігаємо видимі переноси як hardBreak; не зливаємо слова чи дефіси навмання.
     current += (current ? '\n' : '') + rendered[i]
   }
-  if (current) paragraphs.push(current)
-  return { paragraphs, uncertain: paragraphs.some(uncertainText) }
+  flush()
+  if(!sameGlyphInventory(items.map(p=>p.str),paragraphs)) return fallback()
+  const suspectSize=parts.some(p=>{const s=Math.hypot(p.transform[2],p.transform[3]);return !Number.isFinite(s)||s<6||s>96})
+  return { paragraphs, blocks, uncertain: suspectSize || paragraphs.some(uncertainText) }
 }
 export function pdfDocument(paragraphs: string[]): JSONContent {
   return { type:'doc', content: (paragraphs.length ? paragraphs : ['']).map(p => {
@@ -83,4 +108,9 @@ export function pdfDocument(paragraphs: string[]): JSONContent {
     })
     return {type:'paragraph',content:nodes}
   }) }
+}
+
+// Запасний текстовий шлях зберігається для неоднозначної геометрії.
+export function pdfPageBlocks(page: Reconstructed): JSONContent[] {
+  return page.blocks ?? (page.paragraphs.length ? pdfDocument(page.paragraphs).content ?? [] : [])
 }

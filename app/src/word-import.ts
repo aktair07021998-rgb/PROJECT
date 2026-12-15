@@ -10,6 +10,7 @@ import {
 import { paragraphNumber, type ParagraphKey } from './paragraph-values'
 import { unzipSync, strFromU8 } from 'fflate'
 import type { JSONContent } from '@tiptap/core'
+import { uncertainText } from './import-quality'
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const children = (e: Element | undefined, name?: string) =>
   Array.from(e?.children || []).filter((x) => x.namespaceURI === W && (!name || x.localName === name))
@@ -183,8 +184,10 @@ export async function importWord(
       if (Object.keys(attrs).length) marks.push({ type: 'textStyle', attrs })
       if (get('strike') || get('vertAlign')) limited = true
       for (const el of children(r)) {
-        if (el.localName === 't' && el.textContent)
+        if (el.localName === 't' && el.textContent) {
+          if (uncertainText(el.textContent)) limited = true
           result.content!.push({ type: 'text', text: el.textContent, marks })
+        }
         else if (el.localName === 'br' || el.localName === 'cr') result.content!.push({ type: 'hardBreak' })
         else if (el.localName === 'tab') result.content!.push({ type: 'text', text: '\t', marks })
         else if (el.localName === 'noBreakHyphen' || el.localName === 'softHyphen')

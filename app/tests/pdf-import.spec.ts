@@ -33,6 +33,7 @@ test('PDF: перегляд та явний імпорт тексту', async ({
   page.once('dialog', d => d.accept())
   await page.locator('#pdfImportText').click()
   await expect(page.getByRole('textbox', { name: 'Treść dokumentu' })).toContainText('PDF import test')
+  await expect(page.locator('.tiptap span').filter({hasText:'PDF import test'})).toHaveCSS('font-size','18.6667px')
 })
 
 test('PDF: пошкоджений файл не замінює активний документ', async ({ page }) => {
