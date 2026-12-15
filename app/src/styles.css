@@ -2480,3 +2480,12 @@ main {
 #pdfImportDialog a { color: #b7d7ff; }
 
 #pdfImportDialog [hidden] { display: none !important; }
+
+/* QA-61: компактна панель форматування на ПК з довшими українськими назвами. */
+@media screen and (min-width: 1280px) and (max-width: 1510px) {
+  .toolbar { gap: 4px; }
+  .toolbar button, .toolbar select { padding-inline: 5px; }
+  .toolbar .tool-group > button:not(#bold, #italic, #underline) { font-size: 13px; }
+  .toolbar .tool-group #fontPicker { width: 125px; }
+  #size { width: 74px; }
+}
