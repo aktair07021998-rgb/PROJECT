@@ -2478,3 +2478,5 @@ main {
 #pdfImportStatus { overflow-wrap: anywhere; }
 #pdfImportDialog .save-actions { flex-wrap: wrap; }
 #pdfImportDialog a { color: #b7d7ff; }
+
+#pdfImportDialog [hidden] { display: none !important; }

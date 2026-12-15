@@ -66,7 +66,7 @@ export async function openPdf(file: File, onImport: (text: string) => void) {
     // Worker вбудовано у збірку; URL створюється з локальних байтів.
     workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }))
     GlobalWorkerOptions.workerSrc = workerUrl
-    task = getDocument({ data: bytes, isEvalSupported: false, useWasm: false, enableXfa: false, useWorkerFetch: false, stopAtErrors: true })
+    task = getDocument({ data: bytes, useWasm: false, enableXfa: false, useWorkerFetch: false, disableWorkerRendering: true, maxImageSize: 16000000, stopAtErrors: true })
     const pdf = await task.promise
     if (closed || !dialog.open) return
     if (pdf.numPages > maxPages) { message.textContent = pl.pdfImportLimit; return }
