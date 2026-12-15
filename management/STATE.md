@@ -2,7 +2,18 @@
 
 **0.1.33 · затверджена основна база розробки.** [Перейти до редактора](https://monastery-editor-print-test.onrender.com/) · [Дорожня карта 01–130](ROADMAP.md) · [Приймання](../docs/QUALITY.md)
 
-## Що відкривати
+## 0.1.36 · перевірка експорту від 15.12.2026
+
+| Канал | Перевірений стан |
+|---|---|
+| Основний | `main` · 0.1.33 · `c39c1da` |
+| [Тестовий Render](https://monastery-editor-pdf-test.onrender.com/) | 0.1.35 · `test/pdf-import-0.1.34` · `c3e32ba` |
+| Робоча гілка | `dev/document-quality-0.1.36` · [код експорту](https://github.com/aktair07021998-rgb/PROJECT/commit/0cc77b4f4dfc28bef89846baa96afd1c28bfe7ba) · [остаточний код застосунку](https://github.com/aktair07021998-rgb/PROJECT/commit/81f6fc7cb55a15aa768ca83babe1132daaa1ed44) |
+| Резерв перед виправленням | `backup/pre-export-fix-0.1.36-a92d3de` · `a92d3de` |
+
+У [CI 49548397574](https://github.com/aktair07021998-rgb/PROJECT/actions/runs/49548397574) на `0cc77b4` пройшло 23/23 WebKit і 109/109 Chromium. Після уточнення мобільного діалогу на `81f6fc7` повторно пройшли локально 37/37 WebKit, 109/109 Chromium, друк та оновлення з відкатом. [Звіт і межі перевірки](../docs/EXPORT_QA_0.1.36.md). Фізичний iPhone ще не перевірений. Публікація не виконувалася. Наступний крок після погодження — [оновити чинний тестовий Render](../docs/DEPLOYMENT.md#export-36).
+
+## Історія попередніх етапів
 
 | Джерело | Стан |
 |---|---|
